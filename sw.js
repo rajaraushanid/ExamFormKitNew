@@ -2,19 +2,29 @@
 // ExamFormKit - Service Worker (Offline / PWA Support)
 // ============================================================
 
-const CACHE_NAME = "examformkit-v1";
+const CACHE_NAME = "examformkit-v13";
 const ASSETS = [
   "./",
   "./index.html",
+  "./about.html",
+  "./contact.html",
+  "./privacy-policy.html",
+  "./terms.html",
+  "./ssc-photo-resizer.html",
+  "./bpsc-photo-resizer.html",
+  "./bssc-photo-resizer.html",
+  "./bihar-police-photo-resizer.html",
+  "./rrb-photo-resizer.html",
+  "./tailwind.generated.css",
   "./style.css",
   "./script.js",
+  "./image-utils.js",
   "./manifest.json",
-  "https://cdn.tailwindcss.com",
-  "https://unpkg.com/lucide@latest",
-  "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css",
-  "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
-  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+  "./vendor/cropper.min.css",
+  "./vendor/cropper.min.js",
+  "./vendor/jszip.min.js",
+  "./vendor/jspdf.umd.min.js",
+  "./vendor/lucide.min.js"
 ];
 
 // Install: cache core assets

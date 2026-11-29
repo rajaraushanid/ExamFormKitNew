@@ -1,14 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi-Latn">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8ZLRFFMSR"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-Q8ZLRFFMSR');
-  </script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,28 +11,32 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="tailwind.generated.css" />
   <link rel="stylesheet" href="style.css" />
+  <script src="vendor/lucide.min.js"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
   <!-- Clean Professional Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-    <div class="max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <a href="/" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+    <div class="site-header-inner max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <a href="index.html" class="site-header-brand flex items-center gap-2.5">
+        <div class="site-header-mark w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
           EK
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</h1>
+          <h1 class="site-header-title text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</h1>
           <p class="text-slate-500 text-[11px] hidden sm:block">Bihar & Central Govt Exam Document Utility</p>
         </div>
       </a>
-      <nav class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
-        <a href="about.html" class="hover:text-slate-900 transition">About</a>
-        <a href="contact.html" class="hover:text-slate-900 transition">Contact</a>
+      <nav aria-label="Main navigation" class="site-header-nav flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
+        <a href="about.html" class="hover:text-slate-900 transition"><span class="nav-label-full">About</span><span class="nav-label-compact">About</span></a>
+        <a href="privacy-policy.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Privacy</span><span class="nav-label-compact">Privacy</span></a>
+        <a href="contact.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Contact</span><span class="nav-label-compact">Contact</span></a>
       </nav>
+    </div>
+  </header>
+
   <!-- About Content -->
   <main class="max-w-4xl w-full mx-auto px-3 py-4 sm:py-6 flex-1">
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6 mb-4">
@@ -55,7 +51,7 @@
       <h3 class="text-xs sm:text-sm font-semibold text-slate-900 mt-6 mb-3 uppercase tracking-wide">Hamara Focus</h3>
       <ul class="list-disc list-inside space-y-2 text-slate-700 text-sm sm:text-base">
         <li><b>100% Client-Side Processing:</b> Koi bhi photo ya document server par upload nahi hota — sab kuch user ke browser mein hi process hota hai.</li>
-        <li><b>Exam-Specific Presets:</b> Official notifications ke hisaab se ready-to-use pixel, DPI aur KB limits.</li>
+        <li><b>Exam Presets:</b> Common starting values for pixels, DPI and KB limits; every applicant should compare them with the latest official notice.</li>
         <li><b>Zero Clutter:</b> Bina login, app download ya popups ke seedha kaam hone wala clean interface.</li>
       </ul>
 
@@ -80,10 +76,10 @@
       <div>
         <h3 class="text-white font-semibold mb-2">Quick Links</h3>
         <ul class="space-y-1.5 text-slate-400">
-          <li><a href="/about.html" class="hover:text-white transition">About Us</a></li>
-          <li><a href="/privacy-policy.html" class="hover:text-white transition">Privacy Policy</a></li>
-          <li><a href="/terms.html" class="hover:text-white transition">Terms & Disclaimer</a></li>
-          <li><a href="/contact.html" class="hover:text-white transition">Contact Support</a></li>
+          <li><a href="about.html" class="hover:text-white transition">About Us</a></li>
+          <li><a href="privacy-policy.html" class="hover:text-white transition">Privacy Policy</a></li>
+          <li><a href="terms.html" class="hover:text-white transition">Terms & Disclaimer</a></li>
+          <li><a href="contact.html" class="hover:text-white transition">Contact Support</a></li>
         </ul>
       </div>
       <div>
@@ -113,16 +109,3 @@
   </script>
 </body>
 </html>
-    </div>
-  </header>
-
-  <!-- Subtle Privacy Strip -->
-  <div class="bg-slate-100 border-b border-slate-200">
-    <div class="max-w-4xl mx-auto px-3.5 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
-      <span class="inline-flex items-center gap-1.5 font-medium">
-        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
-        100% Browser Processing — Photos server par upload nahi hoti
-      </span>
-      <span class="hidden sm:inline text-slate-400">Free Utility</span>
-    </div>
-  </div>

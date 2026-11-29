@@ -8,7 +8,7 @@
   "theme_color": "#0f172a",
   "orientation": "portrait",
   "scope": "./",
-  "lang": "en-IN",
+  "lang": "hi-Latn-IN",
   "icons": [
     {
       "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>",

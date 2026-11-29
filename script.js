@@ -16,6 +16,8 @@ const DOC_LABELS = {
 let activeExam = null;
 let activeDoc = "photo";
 let cropper = null;
+let faceDetectionRunId = 0;
+let mediaPipeFaceDetectorPromise = null;
 let finalBlobUrl = null;
 let origFileText = "";
 let currentUnit = "px";
@@ -25,11 +27,11 @@ const processingOverlay = document.createElement("div");
 processingOverlay.className = "processing-overlay";
 processingOverlay.innerHTML = `
   <div class="processing-spinner"></div>
-  <div id="processingMsg" class="text-sm font-medium">Processing...</div>
+  <div id="processingMsg" class="text-sm font-medium">Process ho raha hai...</div>
 `;
 document.body.appendChild(processingOverlay);
 
-function showProcessing(msg = "Processing...") {
+function showProcessing(msg = "Process ho raha hai...") {
   document.getElementById("processingMsg").textContent = msg;
   processingOverlay.style.display = "flex";
 }
@@ -96,6 +98,73 @@ const EXAMS = [
   { id: "parivahan", name: "Driving Licence (Parivahan / Sarathi)", tags: "dl driving licence sarathi parivahan passport", photo: { w: 200, h: 230, minKb: 10, maxKb: 20, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } }
 ];
 
+const EXAM_OFFICIAL_SOURCES = {
+  bpsc: { lastVerified: null, links: [{ label: "BPSC official site", url: "https://bpsc.bihar.gov.in/" }] },
+  bssc: { lastVerified: null, links: [{ label: "BSSC official site", url: "https://bssc.bihar.gov.in/" }] },
+  csbc: { lastVerified: null, links: [{ label: "CSBC official site", url: "https://csbc.bihar.gov.in/" }] },
+  bpssc: { lastVerified: null, links: [{ label: "BPSSC official site", url: "https://bpssc.bihar.gov.in/" }] },
+  btsc: { lastVerified: null, links: [{ label: "BTSC official site", url: "https://btsc.bihar.gov.in/" }] },
+  "bihar-civil-court": { lastVerified: null, links: [{ label: "Patna High Court / Civil Court notices", url: "https://patnahighcourt.gov.in/" }] },
+  bseb: { lastVerified: null, links: [{ label: "Bihar Board official portal", url: "https://biharboardonline.bihar.gov.in/" }] },
+  beltron: { lastVerified: null, links: [{ label: "BELTRON official site", url: "https://www.bsedc.bihar.gov.in/" }] },
+  "patna-hc": { lastVerified: null, links: [{ label: "Patna High Court official site", url: "https://patnahighcourt.gov.in/" }] },
+  ssc: { lastVerified: null, links: [{ label: "SSC official site", url: "https://ssc.gov.in/" }] },
+  rrb: { lastVerified: null, links: [{ label: "RRB application portal", url: "https://www.rrbapply.gov.in/" }] },
+  upsc: { lastVerified: null, links: [{ label: "UPSC official site", url: "https://upsc.gov.in/" }] },
+  ibps: { lastVerified: null, links: [{ label: "IBPS official site", url: "https://www.ibps.in/" }] },
+  ctet: { lastVerified: null, links: [{ label: "CTET official site", url: "https://ctet.nic.in/" }] },
+  dsssb: { lastVerified: null, links: [{ label: "DSSSB official site", url: "https://dsssb.delhi.gov.in/" }] },
+  "up-police": { lastVerified: null, links: [{ label: "UP Police Recruitment Board", url: "https://uppbpb.gov.in/" }] },
+  uppsc: { lastVerified: null, links: [
+    { label: "UPPSC official site", url: "https://uppsc.up.nic.in/" },
+    { label: "UPSSSC PET official site", url: "https://upsssc.gov.in/" }
+  ] },
+  jssc: { lastVerified: null, links: [
+    { label: "JSSC official site", url: "https://jssc.nic.in/" },
+    { label: "JPSC official site", url: "https://jpsc.gov.in/" }
+  ] },
+  "agniveer-army": { lastVerified: null, links: [{ label: "Indian Army recruitment portal", url: "https://joinindianarmy.nic.in/" }] },
+  "agniveer-af": { lastVerified: null, links: [{ label: "Agniveer Vayu official portal", url: "https://agnipathvayu.cdac.in/" }] },
+  neet: { lastVerified: null, links: [{ label: "NTA official site", url: "https://nta.ac.in/" }] },
+  cuet: { lastVerified: null, links: [{ label: "CUET official site", url: "https://cuet.nta.nic.in/" }] },
+  ignou: { lastVerified: null, links: [{ label: "IGNOU official site", url: "https://ignou.ac.in/" }] },
+  pan: { lastVerified: null, links: [{ label: "Income Tax Department", url: "https://www.incometax.gov.in/iec/foportal/" }] },
+  parivahan: { lastVerified: null, links: [{ label: "Parivahan official portal", url: "https://parivahan.gov.in/" }] }
+};
+
+function updatePresetSource() {
+  const linksContainer = document.getElementById("presetSourceLinks");
+  const status = document.getElementById("presetVerificationStatus");
+  if (!activeExam) return;
+
+  const source = EXAM_OFFICIAL_SOURCES[activeExam.id];
+  if (status) {
+    status.textContent = source?.lastVerified
+      ? `Preset requirements last checked: ${source.lastVerified}`
+      : "Preset requirements: not independently verified";
+  }
+  if (!linksContainer) return;
+
+  linksContainer.replaceChildren();
+  if (!source?.links?.length) {
+    const unavailable = document.createElement("span");
+    unavailable.className = "preset-source-unavailable";
+    unavailable.textContent = "Official source link abhi mapped nahi hai.";
+    linksContainer.appendChild(unavailable);
+    return;
+  }
+
+  source.links.forEach(({ label, url }) => {
+    const link = document.createElement("a");
+    link.className = "preset-source-link";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `${label} ↗`;
+    linksContainer.appendChild(link);
+  });
+}
+
 function renderExamList(filter = "") {
   const q = filter.trim().toLowerCase();
   const examGrid = document.getElementById("examGrid");
@@ -114,7 +183,7 @@ function renderExamList(filter = "") {
       selectExam(exam.id);
       document.getElementById("examDrawer").classList.add("hidden");
       document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", "false");
-      document.getElementById("examToggleLabel").textContent = "Change Exam";
+      document.getElementById("examToggleLabel").textContent = "Exam badlein";
     };
     examGrid.appendChild(btn);
   });
@@ -123,8 +192,11 @@ function renderExamList(filter = "") {
 function selectExam(id) {
   activeExam = EXAMS.find(e => e.id === id) || EXAMS[0];
   try { window.history.replaceState({}, "", `${window.location.pathname}?exam=${activeExam.id}`); } catch (e) {}
-  document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
+  if (!document.body.dataset.exam) {
+    document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
+  }
   document.getElementById("activeExamTitle").textContent = activeExam.name;
+  updatePresetSource();
   loadPresetToInputs();
   renderExamList(document.getElementById("examSearch").value);
 }
@@ -155,19 +227,27 @@ function updateSpecDisplay() {
 }
 
 function resetWorkspace() {
+  faceDetectionRunId += 1;
   if (cropper) { cropper.destroy(); cropper = null; }
   document.getElementById("fileInput").value = "";
   document.getElementById("uploadBox").classList.remove("hidden");
   document.getElementById("cropSection").classList.add("hidden");
   document.getElementById("resultArea").classList.add("hidden");
   document.getElementById("uploadPromptText").textContent = `${DOC_LABELS[activeDoc]} Upload Karein`;
-  updateFaceGuideVisibility();
+  document.getElementById("faceAutoStatus").classList.add("hidden");
+  updateAutoFaceControlsVisibility();
 }
 
 function updateZipBar() {
   const keys = Object.keys(readyKit);
   const bar = document.getElementById("zipKitBar");
+  const shareButton = document.getElementById("shareZipBtn");
+  if (shareButton) {
+    shareButton.classList.add("hidden");
+    shareButton.onclick = null;
+  }
   if (keys.length === 0) { bar.classList.add("hidden"); return; }
+
   bar.classList.remove("hidden");
   document.getElementById("zipCount").textContent = keys.length;
   const tagsEl = document.getElementById("zipItemTags");
@@ -191,37 +271,184 @@ document.getElementById("downloadZipBtn").onclick = async () => {
   Object.values(readyKit).forEach(item => zip.file(item.filename, item.blob));
   try {
     const content = await zip.generateAsync({ type: "blob" });
+    const filename = `${(activeExam ? activeExam.id : "exam")}_Form_Kit_ExamFormKit.zip`;
     const url = URL.createObjectURL(content);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${(activeExam ? activeExam.id : "exam")}_Form_Kit_ExamFormKit.zip`;
+    a.download = filename;
     a.click();
+    configureFileShare("shareZipBtn", () => content, () => filename);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   } finally {
     hideProcessing();
   }
 };
 
+
 function updateCropperRatio() {
   if (!cropper) return;
   const { w, h } = getTargetPixels();
-  const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+  const useDop = shouldUseDopStrip();
   const drawH = useDop ? h - Math.round(h * 0.18) : h;
   cropper.setAspectRatio(w / drawH);
 }
 
-function updateFaceGuideVisibility() {
-  const show = activeDoc === "photo" && document.getElementById("enableFaceGuide").checked;
-  document.getElementById("faceGuideSvg").classList.toggle("hidden", !show);
+function updateAutoFaceControlsVisibility() {
+  const button = document.getElementById("autoFaceFitBtn");
+  const status = document.getElementById("faceAutoStatus");
+  button.classList.toggle("hidden", activeDoc !== "photo");
+  if (activeDoc !== "photo") status.classList.add("hidden");
 }
+
+function normalizeFaceBox(face, image) {
+  const box = face && face.boundingBox ? face.boundingBox : face;
+  if (!box) return null;
+
+  const x = Number(box.x ?? box.originX);
+  const y = Number(box.y ?? box.originY);
+  const width = Number(box.width);
+  const height = Number(box.height);
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+
+  const left = Math.max(0, x);
+  const top = Math.max(0, y);
+  const right = Math.min(image.naturalWidth, x + width);
+  const bottom = Math.min(image.naturalHeight, y + height);
+  return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null;
+}
+
+async function loadMediaPipeFaceDetector() {
+  if (!mediaPipeFaceDetectorPromise) {
+    mediaPipeFaceDetectorPromise = (async () => {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs");
+      const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm");
+      return vision.FaceDetector.createFromOptions(files, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+          delegate: "CPU"
+        },
+        runningMode: "IMAGE",
+        minDetectionConfidence: 0.5
+      });
+    })().catch(error => {
+      mediaPipeFaceDetectorPromise = null;
+      throw error;
+    });
+  }
+  return mediaPipeFaceDetectorPromise;
+}
+
+async function detectPhotoFace(image) {
+  if (typeof window.FaceDetector === "function") {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await detector.detect(image);
+      return faces.length ? normalizeFaceBox(faces[0], image) : null;
+    } catch (error) {
+      // Unsupported native implementations fall through to the lazy-loaded detector.
+    }
+  }
+
+  try {
+    const detector = await loadMediaPipeFaceDetector();
+    const result = detector.detect(image);
+    return result.detections.length ? normalizeFaceBox(result.detections[0], image) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function rotateFacePoint(point, width, height, rotation) {
+  if (rotation === 90) return { x: height - point.y, y: point.x };
+  if (rotation === 180) return { x: width - point.x, y: height - point.y };
+  if (rotation === 270) return { x: point.y, y: width - point.x };
+  return point;
+}
+
+function applyAutoFaceCrop(face, image) {
+  if (!cropper || activeDoc !== "photo") return false;
+
+  const imageData = cropper.getImageData();
+  const canvasData = cropper.getCanvasData();
+  const naturalWidth = imageData.naturalWidth || image.naturalWidth;
+  const naturalHeight = imageData.naturalHeight || image.naturalHeight;
+  const rotation = ((Math.round((imageData.rotate || 0) / 90) * 90) % 360 + 360) % 360;
+  const corners = [
+    { x: face.x, y: face.y },
+    { x: face.x + face.width, y: face.y },
+    { x: face.x, y: face.y + face.height },
+    { x: face.x + face.width, y: face.y + face.height }
+  ].map(point => rotateFacePoint(point, naturalWidth, naturalHeight, rotation));
+  const faceLeft = Math.min(...corners.map(point => point.x));
+  const faceTop = Math.min(...corners.map(point => point.y));
+  const faceRight = Math.max(...corners.map(point => point.x));
+  const faceBottom = Math.max(...corners.map(point => point.y));
+  const rotatedWidth = rotation % 180 ? naturalHeight : naturalWidth;
+  const rotatedHeight = rotation % 180 ? naturalWidth : naturalHeight;
+  const scaleX = canvasData.width / rotatedWidth;
+  const scaleY = canvasData.height / rotatedHeight;
+  const faceX = canvasData.left + faceLeft * scaleX;
+  const faceY = canvasData.top + faceTop * scaleY;
+  const faceWidth = (faceRight - faceLeft) * scaleX;
+  const faceHeight = (faceBottom - faceTop) * scaleY;
+  const { w, h } = getTargetPixels();
+  const drawH = shouldUseDopStrip() ? h - Math.round(h * 0.18) : h;
+  const aspectRatio = w / drawH;
+
+  cropper.setAspectRatio(aspectRatio);
+  let cropHeight = faceHeight / 0.27;
+  let cropWidth = cropHeight * aspectRatio;
+  const fitScale = Math.min(1, canvasData.width / cropWidth, canvasData.height / cropHeight);
+  cropWidth *= fitScale;
+  cropHeight *= fitScale;
+
+  const left = Math.max(canvasData.left, Math.min(faceX + faceWidth / 2 - cropWidth / 2, canvasData.left + canvasData.width - cropWidth));
+  const top = Math.max(canvasData.top, Math.min(faceY - cropHeight * 0.28, canvasData.top + canvasData.height - cropHeight));
+  cropper.setCropBoxData({ left, top, width: cropWidth, height: cropHeight });
+  const cropBox = cropper.getCropBoxData();
+  return cropBox.width > 0 && cropBox.height > 0;
+}
+
+async function runAutoFaceFit(runId) {
+  const status = document.getElementById("faceAutoStatus");
+  status.classList.add("hidden");
+  if (activeDoc !== "photo" || !cropper) return;
+
+  const image = document.getElementById("cropImage");
+  let timeoutId;
+  const timeout = new Promise(resolve => {
+    timeoutId = window.setTimeout(() => resolve(null), 3000);
+  });
+  const face = await Promise.race([detectPhotoFace(image), timeout]).catch(() => null);
+  window.clearTimeout(timeoutId);
+
+  if (!face || runId !== faceDetectionRunId || activeDoc !== "photo" || !cropper) return;
+  try {
+    if (applyAutoFaceCrop(face, image)) status.classList.remove("hidden");
+  } catch (error) {
+    status.classList.add("hidden");
+  }
+}
+
 
 document.getElementById("toggleExamDrawer").onclick = () => {
   const drawer = document.getElementById("examDrawer");
   const isHidden = drawer.classList.toggle("hidden");
   document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", String(!isHidden));
-  document.getElementById("examToggleLabel").textContent = isHidden ? "Change Exam" : "Close";
+  document.getElementById("examToggleLabel").textContent = isHidden ? "Exam badlein" : "Band karein";
   if (!isHidden) document.getElementById("examSearch").focus();
 };
+
+document.getElementById("examSearch").addEventListener("input", (event) => {
+  renderExamList(event.currentTarget.value);
+});
+
+document.getElementById("heroChooseExamBtn")?.addEventListener("click", () => {
+  const drawer = document.getElementById("examDrawer");
+  if (drawer.classList.contains("hidden")) document.getElementById("toggleExamDrawer").click();
+  document.getElementById("activeExamTitle").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  document.getElementById("examSearch").focus({ preventScroll: true });
+});
 
 const modePhotoBtn = document.getElementById("modePhotoBtn");
 const modePdfBtn = document.getElementById("modePdfBtn");
@@ -231,15 +458,24 @@ const pdfModeSection = document.getElementById("pdfModeSection");
 modePhotoBtn.onclick = () => {
   photoModeSection.classList.remove("hidden");
   pdfModeSection.classList.add("hidden");
+  modePhotoBtn.setAttribute("aria-pressed", "true");
+  modePdfBtn.setAttribute("aria-pressed", "false");
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
 };
 modePdfBtn.onclick = () => {
   pdfModeSection.classList.remove("hidden");
   photoModeSection.classList.add("hidden");
+  modePdfBtn.setAttribute("aria-pressed", "true");
+  modePhotoBtn.setAttribute("aria-pressed", "false");
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
 };
+
+document.getElementById("heroPdfBtn")?.addEventListener("click", () => {
+  modePdfBtn.click();
+  pdfModeSection.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+});
 
 document.querySelectorAll(".doc-tab").forEach(btn => {
   btn.onclick = () => {
@@ -255,7 +491,7 @@ document.querySelectorAll(".doc-tab").forEach(btn => {
   };
 });
 
-document.getElementById("inUnit").onchange = function () {
+document.getElementById("inUnit")?.addEventListener("change", function () {
   const dpi = parseInt(document.getElementById("inDpi").value) || 200;
   const pxW = toPixels(document.getElementById("inW").value, currentUnit, dpi);
   const pxH = toPixels(document.getElementById("inH").value, currentUnit, dpi);
@@ -264,20 +500,24 @@ document.getElementById("inUnit").onchange = function () {
   document.getElementById("inW").value = fromPixels(pxW, currentUnit, dpi);
   document.getElementById("inH").value = fromPixels(pxH, currentUnit, dpi);
   updateSpecDisplay();
-};
+});
 
 [document.getElementById("inW"), document.getElementById("inH"), document.getElementById("inMinKb"), document.getElementById("inMaxKb"), document.getElementById("inDpi"), document.getElementById("inFormat")].forEach(el => {
   el.oninput = () => { updateSpecDisplay(); updateCropperRatio(); };
 });
 
-document.getElementById("enableDop").onchange = function () {
+document.getElementById("enableDop")?.addEventListener("change", function () {
   document.getElementById("dopInputs").classList.toggle("hidden", !this.checked);
   updateCropperRatio();
-};
-document.getElementById("enableFaceGuide").onchange = updateFaceGuideVisibility;
-document.getElementById("enableScan").onchange = function () {
+});
+document.getElementById("dopName")?.addEventListener("input", updateCropperRatio);
+["dopDate", "includeDopDate"].forEach(id => {
+  document.getElementById(id)?.addEventListener("change", updateCropperRatio);
+});
+
+document.getElementById("enableScan")?.addEventListener("change", function () {
   document.getElementById("scanSliderWrap").classList.toggle("hidden", !this.checked);
-};
+});
 document.getElementById("scanThreshold").oninput = function () {
   document.getElementById("scanThresholdVal").textContent = this.value;
 };
@@ -288,7 +528,8 @@ document.getElementById("dopDate").value = new Date().toISOString().split("T")[0
 
 (function initUrlParam() {
   const urlParams = new URLSearchParams(window.location.search);
-  const paramExam = EXAMS.find(e => e.id === urlParams.get("exam"));
+  const requestedExam = urlParams.get("exam") || document.body.dataset.exam;
+  const paramExam = EXAMS.find(e => e.id === requestedExam);
   if (paramExam) { activeExam = paramExam; }
 })();
 
@@ -296,13 +537,122 @@ function triggerFileSelect() {
   document.getElementById("fileInput").value = "";
   document.getElementById("fileInput").click();
 }
+
+const { isHeicImageFile, isSupportedImageFile } = window.ExamFormKitImageUtils;
+let heicConverterPromise = null;
+
+function loadHeicConverter() {
+  if (typeof window.heic2any === "function") return Promise.resolve(window.heic2any);
+  if (!heicConverterPromise) {
+    heicConverterPromise = new Promise((resolve, reject) => {
+      const converterScript = document.createElement("script");
+      converterScript.src = "vendor/heic2any.min.js";
+      converterScript.onload = () => {
+        if (typeof window.heic2any === "function") resolve(window.heic2any);
+        else reject(new Error("HEIC converter did not initialize"));
+      };
+      converterScript.onerror = () => {
+        heicConverterPromise = null;
+        reject(new Error("HEIC converter could not be loaded"));
+      };
+      document.head.appendChild(converterScript);
+    });
+  }
+  return heicConverterPromise;
+}
+
+async function prepareImageFile(file) {
+  if (!isHeicImageFile(file)) return file;
+  const convertHeic = await loadHeicConverter();
+  const converted = await convertHeic({ blob: file, toType: "image/jpeg", quality: 0.92 });
+  const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+  const filename = file.name.replace(/\.[^.]+$/, "") || "image";
+  return new File([jpegBlob], `${filename}.jpg`, {
+    type: "image/jpeg",
+    lastModified: file.lastModified || Date.now(),
+  });
+}
+
+function setFileMessage(id, message) {
+  const messageEl = document.getElementById(id);
+  if (!messageEl) return;
+  messageEl.textContent = message;
+  messageEl.classList.toggle("hidden", !message);
+}
+
+function createShareFile(blob, filename) {
+  if (!blob || typeof File !== "function") return null;
+  try {
+    return new File([blob], filename, { type: blob.type || "application/octet-stream" });
+  } catch (error) {
+    return null;
+  }
+}
+
+function canShareFile(file) {
+  if (!file || typeof navigator.share !== "function" || typeof navigator.canShare !== "function") return false;
+  try {
+    return navigator.canShare({ files: [file] });
+  } catch (error) {
+    return false;
+  }
+}
+
+function configureFileShare(buttonId, getBlob, getFilename) {
+  const button = document.getElementById(buttonId);
+  if (!button) return;
+
+  const makeFile = () => createShareFile(getBlob(), getFilename());
+  const supported = canShareFile(makeFile());
+  button.classList.toggle("hidden", !supported);
+  if (!supported) {
+    button.onclick = null;
+    return;
+  }
+
+  button.onclick = async () => {
+    const file = makeFile();
+    if (!canShareFile(file)) {
+      button.classList.add("hidden");
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], title: "ExamFormKit Document" });
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+      console.error("File share failed:", error);
+    }
+  };
+}
+
+
 document.getElementById("uploadTriggerBtn").onclick = triggerFileSelect;
 document.getElementById("changePhotoBtn").onclick = triggerFileSelect;
 document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
 
-function handleImageFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
+async function handleImageFile(file) {
+  if (!file) return;
+  const runId = ++faceDetectionRunId;
+  if (!isSupportedImageFile(file)) {
+    setFileMessage("imageUploadError", "JPG, PNG, WebP, HEIC ya HEIF image select karein.");
+    return;
+  }
+  setFileMessage("imageUploadError", "");
+  if (isHeicImageFile(file)) {
+    showProcessing("HEIC photo JPG mein convert ho rahi hai...");
+    try {
+      file = await prepareImageFile(file);
+      if (runId !== faceDetectionRunId) return;
+    } catch (error) {
+      console.error("HEIC conversion failed:", error);
+      setFileMessage("imageUploadError", "HEIC/HEIF convert nahi ho paayi. JPG ya PNG mein save karke dobara try karein.");
+      return;
+    } finally {
+      hideProcessing();
+    }
+  }
   const reader = new FileReader();
+  reader.onerror = () => setFileMessage("imageUploadError", "Image read nahi ho saki. Doosri file try karein.");
   reader.onload = (ev) => {
     const tempImg = new Image();
     tempImg.onload = () => {
@@ -312,21 +662,26 @@ function handleImageFile(file) {
     tempImg.src = ev.target.result;
 
     const cropImg = document.getElementById("cropImage");
+    cropImg.onerror = () => setFileMessage("imageUploadError", "Image open nahi ho saki. JPG, PNG, WebP, HEIC ya HEIF file dobara try karein.");
     cropImg.src = ev.target.result;
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
     document.getElementById("resultArea").classList.add("hidden");
-    updateFaceGuideVisibility();
+    document.getElementById("faceAutoStatus").classList.add("hidden");
+    updateAutoFaceControlsVisibility();
 
     if (cropper) cropper.destroy();
     const { w, h } = getTargetPixels();
-    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const useDop = shouldUseDopStrip();
     const drawH = useDop ? h - Math.round(h * 0.18) : h;
 
     cropper = new Cropper(cropImg, {
       aspectRatio: w / drawH,
       viewMode: 1,
-      autoCropArea: 0.9
+      autoCropArea: 0.9,
+      ready: () => {
+        if (activeDoc === "photo" && runId === faceDetectionRunId) runAutoFaceFit(runId);
+      }
     });
     document.getElementById("cropSection").focus({ preventScroll: true });
     document.getElementById("cropSection").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
@@ -353,23 +708,41 @@ uploadBox.addEventListener("drop", (e) => {
   if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
 });
 
-window.addEventListener("paste", (e) => {
-  if (document.getElementById("photoModeSection").classList.contains("hidden")) return;
-  const items = e.clipboardData && e.clipboardData.items;
+function isTypingTarget(target) {
+  const selector = "input, textarea, [contenteditable]:not([contenteditable='false'])";
+  return target instanceof Element && Boolean(target.closest(selector));
+}
+
+window.addEventListener("paste", (event) => {
+  if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return;
+  const items = event.clipboardData && event.clipboardData.items;
   if (!items) return;
-  for (let i = 0; i < items.length; i++) {
-    if (items[i].type.indexOf("image") !== -1) {
-      handleImageFile(items[i].getAsFile());
-      break;
+
+  for (const item of items) {
+    if (item.kind !== "file" || !item.type.startsWith("image/")) continue;
+    const file = item.getAsFile();
+    if (!file) continue;
+
+    event.preventDefault();
+    if (!document.getElementById("pdfModeSection").classList.contains("hidden")) {
+      addPdfImages([file]);
+    } else if (!document.getElementById("photoModeSection").classList.contains("hidden")) {
+      handleImageFile(file);
     }
+    return;
   }
 });
+
 
 document.getElementById("rotLeft").onclick = () => cropper && cropper.rotate(-90);
 document.getElementById("rotRight").onclick = () => cropper && cropper.rotate(90);
 document.getElementById("zoomIn").onclick = () => cropper && cropper.zoom(0.1);
 document.getElementById("zoomOut").onclick = () => cropper && cropper.zoom(-0.1);
 document.getElementById("resetCrop").onclick = () => cropper && cropper.reset();
+document.getElementById("autoFaceFitBtn").onclick = () => {
+  if (activeDoc !== "photo" || !cropper) return;
+  runAutoFaceFit(++faceDetectionRunId);
+};
 
 function setJpegDpi(uint8, dpi) {
   if (uint8[0] === 0xFF && uint8[1] === 0xD8 && uint8[2] === 0xFF && uint8[3] === 0xE0) {
@@ -410,6 +783,24 @@ function formatDopDate(isoDate) {
   return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
 }
 
+function shouldUseDopStrip() {
+  const name = document.getElementById("dopName").value.trim();
+  const includeDate = document.getElementById("includeDopDate").checked;
+  const date = includeDate ? document.getElementById("dopDate").value : "";
+  return activeDoc === "photo" && document.getElementById("enableDop").checked && Boolean(name || date);
+}
+
+function fitDopFontSize(ctx, text, maxWidth, maxHeight, weight) {
+  let fontSize = Math.max(8, Math.floor(maxHeight * 0.72));
+  ctx.font = `${weight} ${fontSize}px Arial`;
+  while (fontSize > 8 && ctx.measureText(text).width > maxWidth) {
+    fontSize -= 1;
+    ctx.font = `${weight} ${fontSize}px Arial`;
+  }
+  return fontSize;
+}
+
+
 document.getElementById("applyCropBtn").onclick = async () => {
   if (!cropper) return;
   showProcessing("Image process ho raha hai...");
@@ -429,7 +820,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, w, h);
 
-    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const useDop = shouldUseDopStrip();
     const stripH = useDop ? Math.round(h * 0.18) : 0;
     const drawH = h - stripH;
 
@@ -453,13 +844,26 @@ document.getElementById("applyCropBtn").onclick = async () => {
       ctx.fillRect(0, drawH, w, stripH);
       ctx.fillStyle = "#000000";
       ctx.textAlign = "center";
-      const nameText = (document.getElementById("dopName").value || "YOUR NAME").toUpperCase();
-      const dateText = formatDopDate(document.getElementById("dopDate").value);
-      const fs = Math.max(10, Math.round(stripH * 0.34));
-      ctx.font = `bold ${fs}px Arial`;
-      ctx.fillText(nameText, w / 2, drawH + stripH * 0.44);
-      ctx.font = `${Math.max(9, fs - 1)}px Arial`;
-      ctx.fillText(dateText, w / 2, drawH + stripH * 0.86);
+      ctx.textBaseline = "middle";
+
+      const dopLines = [];
+      const nameText = document.getElementById("dopName").value.trim().toUpperCase();
+      const dateText = document.getElementById("includeDopDate").checked
+        ? formatDopDate(document.getElementById("dopDate").value)
+        : "";
+      if (nameText) dopLines.push({ text: nameText, weight: "bold" });
+      if (dateText) dopLines.push({ text: dateText, weight: "normal" });
+
+      const maxTextWidth = w * 0.92;
+      const maxLineHeight = dopLines.length === 1 ? stripH * 0.72 : stripH * 0.42;
+      dopLines.forEach((line, index) => {
+        const fontSize = fitDopFontSize(ctx, line.text, maxTextWidth, maxLineHeight, line.weight);
+        ctx.font = `${line.weight} ${fontSize}px Arial`;
+        const y = dopLines.length === 1
+          ? drawH + stripH / 2
+          : drawH + stripH * (index === 0 ? 0.29 : 0.72);
+        ctx.fillText(line.text, w / 2, y, maxTextWidth);
+      });
     }
 
     let finalBlob = null;
@@ -484,13 +888,16 @@ document.getElementById("applyCropBtn").onclick = async () => {
     if (finalBlobUrl) URL.revokeObjectURL(finalBlobUrl);
     finalBlobUrl = URL.createObjectURL(finalBlob);
 
-    const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
-    readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
-    updateZipBar();
-
     const finalKb = finalBlob.size / 1024;
     const inRange = finalKb >= minKb && finalKb <= maxKb;
+    const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
+    if (inRange) {
+      readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
+    } else {
+      delete readyKit[activeDoc];
+    }
+    updateZipBar();
 
     const resultArea = document.getElementById("resultArea");
     const statusBadge = document.getElementById("statusBadge");
@@ -501,7 +908,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
     if (inRange) {
       resultArea.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5";
       statusBadge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-      statusBadge.textContent = "Form Upload Ready";
+      statusBadge.textContent = "Size check pass ho gaya";
       sizeIcon.textContent = "OK";
       sizeIcon.className = "font-bold text-green-700";
       outSize.className = "text-green-700 font-bold";
@@ -531,14 +938,18 @@ document.getElementById("applyCropBtn").onclick = async () => {
     resultArea.classList.remove("hidden");
     resultArea.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
 
-    document.getElementById("downloadBtn").onclick = () => {
+    const getOutputFilename = () => {
       const cName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-      const finalName = cName ? `${cName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}_ExamFormKit.${ext}`;
+      return cName ? `${cName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}_ExamFormKit.${ext}`;
+    };
+    document.getElementById("downloadBtn").onclick = () => {
       const a = document.createElement("a");
       a.href = finalBlobUrl;
-      a.download = finalName;
+      a.download = getOutputFilename();
       a.click();
     };
+    configureFileShare("shareBtn", () => finalBlob, getOutputFilename);
+
   } catch (err) {
     console.error(err);
     alert("Image processing mein koi error aaya. Kripya dobara koshish karein.");
@@ -557,31 +968,67 @@ document.getElementById("pdfUploadTriggerBtn").onclick = () => {
   pdfFileInput.click();
 };
 
-document.querySelectorAll(".pdf-kb-btn").forEach(btn => {
-  btn.onclick = () => {
-    pdfTargetKbInput.value = btn.dataset.pdfkb;
-    document.querySelectorAll(".pdf-kb-btn").forEach(b => {
-      b.className = b === btn
-        ? "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm"
-        : "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
-    });
+function selectPdfTargetKb(targetKb) {
+  pdfTargetKbInput.value = targetKb;
+  document.querySelectorAll(".pdf-kb-btn").forEach(button => {
+    const isSelected = button.dataset.pdfkb === String(targetKb);
+    button.className = isSelected
+      ? "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm"
+      : "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+  });
+}
+
+document.querySelectorAll(".pdf-kb-btn").forEach(button => {
+  button.onclick = () => selectPdfTargetKb(button.dataset.pdfkb);
+});
+
+document.querySelectorAll(".pdf-preset-btn").forEach(button => {
+  button.onclick = () => {
+    selectPdfTargetKb(button.dataset.pdfkb);
+    document.getElementById("pdfFileName").value = button.dataset.pdfname;
   };
 });
 
-pdfFileInput.onchange = (e) => {
-  const files = Array.from(e.target.files || []);
+async function addPdfImages(fileList) {
+  const files = Array.from(fileList || []);
   if (!files.length) return;
-  files.forEach(file => {
-    if (!file.type.startsWith("image/")) return;
+
+  const errors = [];
+  const supportedFiles = files.filter(isSupportedImageFile);
+  const rejectedCount = files.length - supportedFiles.length;
+  if (rejectedCount) errors.push(`${rejectedCount} file(s) skip hui. JPG, PNG, WebP, HEIC ya HEIF use karein.`);
+
+  const convertedFiles = await Promise.all(supportedFiles.map(async (file) => {
+    try {
+      return await prepareImageFile(file);
+    } catch (error) {
+      console.error("PDF image conversion failed:", error);
+      errors.push(`${file.name || "Ek HEIC/HEIF file"} convert nahi ho paayi.`);
+      return null;
+    }
+  }));
+  const readableFiles = convertedFiles.filter(Boolean);
+  const loadedImages = await Promise.all(readableFiles.map(file => new Promise(resolve => {
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      pdfImages.push(ev.target.result);
-      renderPdfThumbs();
-    };
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
-  });
-  e.target.value = "";
-};
+  })));
+  const readableImages = loadedImages.filter(Boolean);
+  if (readableImages.length !== readableFiles.length) {
+    errors.push("Kuch images read nahi ho sakin. Un files ko dobara select karein.");
+  }
+
+  setFileMessage("pdfUploadError", errors.join(" "));
+  pdfImages.push(...readableImages);
+  renderPdfThumbs();
+}
+
+pdfFileInput?.addEventListener("change", async (event) => {
+  await addPdfImages(event.target.files);
+  event.target.value = "";
+});
+
 function renderPdfThumbs() {
   const list = document.getElementById("pdfPreviewList");
   const grid = document.getElementById("pdfThumbGrid");
@@ -592,22 +1039,50 @@ function renderPdfThumbs() {
     return;
   }
   list.classList.remove("hidden");
-  grid.innerHTML = "";
+  grid.replaceChildren();
   pdfImages.forEach((src, idx) => {
-    const div = document.createElement("div");
-    div.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
-    div.innerHTML = `
-      <img src="${src}" class="w-full h-full object-cover" />
-      <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">P${idx + 1}</span>
-      <button type="button" data-idx="${idx}" class="rm-pdf-pg absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full">×</button>
-    `;
-    grid.appendChild(div);
-  });
-  grid.querySelectorAll(".rm-pdf-pg").forEach(b => {
-    b.onclick = () => {
-      pdfImages.splice(parseInt(b.dataset.idx), 1);
+    const card = document.createElement("article");
+    card.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = `Document page ${idx + 1} ka preview`;
+    image.className = "w-full h-full object-cover";
+    const pageNumber = document.createElement("span");
+    pageNumber.className = "absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded";
+    pageNumber.textContent = `P${idx + 1}`;
+    const actions = document.createElement("div");
+    actions.className = "pdf-page-actions absolute top-1 right-1";
+    const moveEarlier = document.createElement("button");
+    moveEarlier.type = "button";
+    moveEarlier.textContent = "↑";
+    moveEarlier.setAttribute("aria-label", `Page ${idx + 1} ko pehle karein`);
+    moveEarlier.disabled = idx === 0;
+    moveEarlier.onclick = () => {
+      const [page] = pdfImages.splice(idx, 1);
+      pdfImages.splice(idx - 1, 0, page);
       renderPdfThumbs();
     };
+    const moveLater = document.createElement("button");
+    moveLater.type = "button";
+    moveLater.textContent = "↓";
+    moveLater.setAttribute("aria-label", `Page ${idx + 1} ko baad mein karein`);
+    moveLater.disabled = idx === pdfImages.length - 1;
+    moveLater.onclick = () => {
+      const [page] = pdfImages.splice(idx, 1);
+      pdfImages.splice(idx + 1, 0, page);
+      renderPdfThumbs();
+    };
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Page ${idx + 1} hataayein`);
+    remove.onclick = () => {
+      pdfImages.splice(idx, 1);
+      renderPdfThumbs();
+    };
+    actions.append(moveEarlier, moveLater, remove);
+    card.append(image, pageNumber, actions);
+    grid.appendChild(card);
   });
 }
 
@@ -626,10 +1101,12 @@ async function loadImageObj(src) {
 document.getElementById("generatePdfBtn").onclick = async () => {
   if (!pdfImages.length) return;
   const btn = document.getElementById("generatePdfBtn");
-  btn.textContent = "Compressing PDF...";
+  btn.textContent = "PDF compress ho raha hai...";
   btn.disabled = true;
 
-  const targetKb = parseInt(pdfTargetKbInput.value) || 100;
+  const requestedTargetKb = parseInt(pdfTargetKbInput.value, 10) || 100;
+  const targetKb = Math.min(2000, Math.max(20, requestedTargetKb));
+  pdfTargetKbInput.value = targetKb;
   const { jsPDF } = window.jspdf;
   const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
 
@@ -677,28 +1154,40 @@ document.getElementById("generatePdfBtn").onclick = async () => {
   const badge = document.getElementById("pdfStatusBadge");
   const box = document.getElementById("pdfResultBox");
   document.getElementById("pdfFinalSize").textContent = `${finalKb.toFixed(1)} KB (Target: ≤ ${targetKb} KB)`;
+  const pdfSizeWarningMsg = document.getElementById("pdfSizeWarningMsg");
+  pdfSizeWarningMsg.textContent = finalKb <= targetKb
+    ? ""
+    : targetKb < 100
+      ? `Target size bahut kam hai (Current: ${finalKb.toFixed(1)} KB). Tip: Zyada pages ke liye 100 KB ya 200 KB target chunein.`
+      : `PDF target size meet nahi hua (Current: ${finalKb.toFixed(1)} KB). Pages kam karein ya target size badhayein.`;
+  pdfSizeWarningMsg.classList.toggle("hidden", finalKb <= targetKb);
 
   if (finalKb <= targetKb) {
     box.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "PDF Ready for Upload";
-  } else {
+      badge.textContent = "PDF target size meet ho gaya";
+    } else {
     box.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "Pages Zyada Hain (Max Compressed)";
+      badge.textContent = "Target size meet nahi hua";
   }
 
   box.classList.remove("hidden");
-  btn.textContent = "Compress & Create PDF";
+  btn.textContent = "Compress karein aur PDF banayein";
   btn.disabled = false;
 
-  document.getElementById("downloadPdfBtn").onclick = () => {
+  const getPdfFilename = () => {
     const name = document.getElementById("pdfFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+    return name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
+  };
+  document.getElementById("downloadPdfBtn").onclick = () => {
     const a = document.createElement("a");
     a.href = finalPdfBlobUrl;
-    a.download = name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
+    a.download = getPdfFilename();
     a.click();
   };
+  configureFileShare("sharePdfBtn", () => bestBlob, getPdfFilename);
+
 };
 selectExam(activeExam ? activeExam.id : EXAMS[0].id);
 resetWorkspace();

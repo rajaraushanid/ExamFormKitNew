@@ -1,0 +1,62 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const { isHeicImageFile, isSupportedImageFile } = require("../image-utils.js");
+
+const projectRoot = path.resolve(__dirname, "..");
+const htmlFiles = fs.readdirSync(projectRoot).filter((file) => file.endsWith(".html"));
+
+test("accepts HEIC and HEIF by MIME type or filename extension", () => {
+  assert.equal(isHeicImageFile({ name: "portrait.HEIC", type: "" }), true);
+  assert.equal(isHeicImageFile({ name: "portrait.heif", type: "application/octet-stream" }), true);
+  assert.equal(isHeicImageFile({ name: "portrait.jpg", type: "image/heic" }), true);
+  assert.equal(isHeicImageFile({ name: "portrait.jpg", type: "image/jpeg" }), false);
+});
+
+test("accepts supported image formats and rejects documents", () => {
+  for (const file of [
+    { name: "photo.jpg", type: "image/jpeg" },
+    { name: "photo.png", type: "image/png" },
+    { name: "photo.webp", type: "image/webp" },
+    { name: "photo.heic", type: "" },
+    { name: "photo.heif", type: "application/octet-stream" },
+  ]) {
+    assert.equal(isSupportedImageFile(file), true);
+  }
+  assert.equal(isSupportedImageFile({ name: "document.pdf", type: "application/pdf" }), false);
+  assert.equal(isSupportedImageFile(null), false);
+});
+
+test("all HTML pages use the correct primary language and local styles", () => {
+  assert.ok(htmlFiles.length > 0);
+  for (const file of htmlFiles) {
+    const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    assert.match(html, /<html lang="hi-Latn">/, `${file} should declare Hindi in Latin script`);
+    assert.match(html, /href="tailwind\.generated\.css"/, `${file} should use the built stylesheet`);
+    const mobileLabels = [...html.matchAll(/class="nav-label-compact">([^<]+)<\/span>/g)].map(([, label]) => label);
+    assert.deepEqual(mobileLabels, ["About", "Privacy", "Contact"], `${file} should provide compact mobile navigation`);
+    assert.doesNotMatch(html, /consent\.js|googletagmanager\.com|Allow analytics|Cookie settings/i, `${file} should not load analytics consent UI`);
+    assert.doesNotMatch(html, /cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|unpkg\.com|lucide@latest/, `${file} should use local, pinned assets`);
+  }
+});
+
+test("every photo and PDF tool advertises HEIC and HEIF support", () => {
+  const toolPages = htmlFiles.filter((file) => /photo-resizer\.html$/.test(file) || file === "index.html");
+  for (const file of toolPages) {
+    const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    assert.match(html, /id="fileInput"[^>]*\.heic[^>]*\.heif/, `${file} photo input should accept HEIC and HEIF`);
+    assert.match(html, /id="pdfFileInput"[^>]*\.heic[^>]*\.heif/, `${file} PDF input should accept HEIC and HEIF`);
+  }
+});
+
+test("analytics consent UI and tracking are removed", () => {
+  const consentScript = path.join(projectRoot, "consent.js");
+  const serviceWorker = fs.readFileSync(path.join(projectRoot, "sw.js"), "utf8");
+  const privacyPolicy = fs.readFileSync(path.join(projectRoot, "privacy-policy.html"), "utf8");
+
+  assert.equal(fs.existsSync(consentScript), false);
+  assert.doesNotMatch(serviceWorker, /consent\.js|googletagmanager\.com/i);
+  assert.match(privacyPolicy, /third-party analytics tracker/);
+  assert.doesNotMatch(privacyPolicy, /GA4|Allow analytics|Cookie settings/i);
+});

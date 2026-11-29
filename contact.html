@@ -1,19 +1,24 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi-Latn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Contact Us - ExamFormKit</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="tailwind.generated.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
   <header class="bg-white border-b border-slate-200">
-    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="/" class="flex items-center gap-2 font-bold text-slate-900 text-lg">
-        <span class="w-8 h-8 bg-slate-900 text-white rounded-lg flex items-center justify-center text-sm">EK</span>
-        ExamFormKit
+    <div class="site-header-inner max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
+      <a href="index.html" class="site-header-brand flex items-center gap-2 font-bold text-slate-900 text-lg">
+        <span class="site-header-mark w-8 h-8 bg-slate-900 text-white rounded-lg flex items-center justify-center text-sm">EK</span>
+        <span class="site-header-title">ExamFormKit</span>
       </a>
-      <a href="/" class="text-sm font-medium text-blue-600 hover:underline">← Back to Tool</a>
+      <nav aria-label="Main navigation" class="site-header-nav flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
+        <a href="about.html" class="hover:text-slate-900 transition"><span class="nav-label-full">About</span><span class="nav-label-compact">About</span></a>
+        <a href="privacy-policy.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Privacy</span><span class="nav-label-compact">Privacy</span></a>
+        <a href="contact.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Contact</span><span class="nav-label-compact">Contact</span></a>
+      </nav>
     </div>
   </header>
 
@@ -36,10 +41,10 @@
 
   <footer class="border-t border-slate-200 py-6 text-center text-xs text-slate-500">
     <div class="space-x-4 mb-2">
-      <a href="/about.html" class="hover:text-slate-800">About</a>
-      <a href="/privacy-policy.html" class="hover:text-slate-800">Privacy Policy</a>
-      <a href="/terms.html" class="hover:text-slate-800">Terms & Disclaimer</a>
-      <a href="/contact.html" class="hover:text-slate-800">Contact</a>
+      <a href="about.html" class="hover:text-slate-800">About</a>
+      <a href="privacy-policy.html" class="hover:text-slate-800">Privacy Policy</a>
+      <a href="terms.html" class="hover:text-slate-800">Terms & Disclaimer</a>
+      <a href="contact.html" class="hover:text-slate-800">Contact</a>
     </div>
     © 2026 ExamFormKit. All rights reserved.
   </footer>
