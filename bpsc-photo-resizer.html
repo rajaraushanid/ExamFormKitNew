@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8ZLRFFMSR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-Q8ZLRFFMSR');
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPSC Photo & Signature Resizer Online (20KB-50KB) | ExamFormKit</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>" />
+  <meta name="description" content="Resize BPSC CCE, TRE and AE photos to 250 × 250 px and signatures to 220 × 100 px with exam-specific KB limits using ExamFormKit." />
+  <link rel="canonical" href="https://examformkit.vercel.app/bpsc-photo-resizer.html" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-exam="bpsc" class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- Clean Professional Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <a href="index.html" class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+          EK
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</h1>
+          <p class="text-slate-500 text-[11px] hidden sm:block">Bihar & Central Govt Exam Document Utility</p>
+        </div>
+      </a>
+      <nav class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
+        <a href="about.html" class="hover:text-slate-900 transition">About</a>
+        <a href="contact.html" class="hover:text-slate-900 transition">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Subtle Privacy Strip -->
+  <div class="bg-slate-100 border-b border-slate-200">
+    <div class="max-w-4xl mx-auto px-3.5 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
+      <span class="inline-flex items-center gap-1.5 font-medium">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+        100% Browser Processing — Photos server par upload nahi hoti
+      </span>
+      <span class="hidden sm:inline text-slate-400">Free Utility</span>
+    </div>
+  </div>
+
+  <!-- Main Mode Switcher -->
+  <div class="max-w-4xl w-full mx-auto px-3 pt-3">
+    <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+      <button id="modePhotoBtn" type="button" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5">
+        <i data-lucide="image" class="w-4 h-4"></i>
+        <span>Photo & Sign</span>
+      </button>
+      <button id="modePdfBtn" type="button" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5">
+        <i data-lucide="file-text" class="w-4 h-4"></i>
+        <span>Image to PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODE 1: PHOTO & SIGNATURE KIT ==================== -->
+  <main id="photoModeSection" class="max-w-4xl w-full mx-auto px-3 py-3 space-y-3 flex-1">
+
+    <!-- Collapsible Compact Exam Selector -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <button id="toggleExamDrawer" type="button" aria-expanded="false" aria-controls="examDrawer"
+        class="w-full min-h-[48px] px-3.5 py-2 flex items-center justify-between gap-2 text-left hover:bg-slate-50 transition">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 block">Selected Exam</span>
+          <span id="activeExamTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate block">BPSC (CCE / TRE / AE)</span>
+        </div>
+        <span id="examToggleLabel" class="shrink-0 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg">
+          Change Exam
+        </span>
+      </button>
+
+      <div id="examDrawer" class="hidden border-t border-slate-100 p-3.5 space-y-3 bg-slate-50/60">
+        <input id="examSearch" type="text" placeholder="Search exam (BPSC, Police, SSC, PAN)..."
+          class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+        <div id="examGrid" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
+        <p id="examNoMatch" class="hidden text-xs font-semibold text-slate-500 text-center py-2">
+          Koi exam nahi mila. Doosra naam search karein ya "Edit Size" use karein.
+        </p>
+      </div>
+    </section>
+
+    <!-- Active Exam Workspace -->
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
+
+      <!-- Single-Row Horizontal Scrollable Doc Tabs -->
+      <div class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
+        <button data-doc="photo" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm inline-flex items-center gap-1.5">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i> Photo
+        </button>
+        <button data-doc="enSign" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5">
+          <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Eng Sign
+        </button>
+        <button data-doc="hiSign" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5">
+          <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Hindi Sign
+        </button>
+        <button data-doc="thumb" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5">
+          <i data-lucide="fingerprint" class="w-3.5 h-3.5"></i> Left Thumb
+        </button>
+        <button data-doc="decl" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5">
+          <i data-lucide="file-signature" class="w-3.5 h-3.5"></i> Declaration
+        </button>
+      </div>
+
+      <!-- UPLOAD BOX -->
+      <div id="uploadBox" class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
+        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        <button id="uploadTriggerBtn" type="button"
+          class="w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span id="uploadPromptText">Photo Upload Karein</span>
+        </button>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-2">JPG, PNG, WEBP • Drag & Drop ya <b>Ctrl+V</b> Paste bhi kar sakte hain</p>
+      </div>
+
+      <!-- Compact Spec Summary Bar -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] sm:text-xs text-slate-800">
+          <span><b>Size:</b> <span id="specDim">250 × 250 px</span></span>
+          <span><b>KB:</b> <span id="specKb">20–50 KB</span></span>
+          <span><b>DPI:</b> <span id="specDpi">200</span></span>
+          <span><b>Fmt:</b> <span id="specFormat">JPG</span></span>
+        </div>
+        <button id="toggleManualBtn" type="button" class="text-[11px] font-semibold text-blue-700 bg-white border border-slate-300 px-2.5 py-1 rounded-md hover:bg-slate-100 transition inline-flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3 h-3"></i> Edit Size
+        </button>
+      </div>
+
+      <!-- Manual Size Controls -->
+      <div id="manualBox" class="hidden grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Unit</label>
+          <select id="inUnit" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+            <option value="px">px</option>
+            <option value="cm">cm</option>
+            <option value="mm">mm</option>
+            <option value="in">inch</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Width (<span class="unit-lbl">px</span>)</label>
+          <input id="inW" type="number" step="any" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Height (<span class="unit-lbl">px</span>)</label>
+          <input id="inH" type="number" step="any" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Min KB</label>
+          <input id="inMinKb" type="number" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Max KB</label>
+          <input id="inMaxKb" type="number" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">DPI</label>
+          <select id="inDpi" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+            <option value="96">96 DPI</option>
+            <option value="200">200 DPI</option>
+            <option value="300">300 DPI</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Format</label>
+          <select id="inFormat" class="w-full border rounded-lg px-2 py-1.5 text-xs bg-white">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Optional Smart Controls -->
+      <div id="dopBox" class="border border-slate-200 rounded-xl p-3 space-y-2 bg-slate-50/60">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
+            <input id="enableDop" type="checkbox" class="w-4 h-4 accent-blue-600" />
+            Name & Date (DOP) likhein
+          </label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 cursor-pointer">
+            <input id="enableFaceGuide" type="checkbox" checked class="w-3.5 h-3.5 accent-blue-600" />
+            Face Guide
+          </label>
+        </div>
+        <div id="dopInputs" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input id="dopName" type="text" placeholder="NAME (e.g. RAUSHAN SINGH)" class="border rounded-lg px-3 py-1.5 text-xs sm:text-sm uppercase bg-white" aria-label="Name to print on photo" />
+          <div class="flex items-center gap-2">
+            <input id="dopDate" type="date" class="min-w-0 flex-1 border rounded-lg px-3 py-1.5 text-xs sm:text-sm bg-white" aria-label="Date of photo" />
+            <label for="includeDopDate" class="flex shrink-0 items-center gap-1 text-[11px] font-medium text-slate-600">
+              <input id="includeDopDate" type="checkbox" checked class="h-3.5 w-3.5 accent-blue-600" />
+              Include Date
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div id="scanBox" class="hidden border border-slate-200 rounded-xl p-3 space-y-2.5 bg-slate-50/60">
+        <label class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700 cursor-pointer">
+          <input id="enableScan" type="checkbox" checked class="w-4 h-4 accent-blue-600" />
+          Clean White Background (Auto Scan)
+        </label>
+        <div id="scanSliderWrap" class="flex items-center gap-2.5 pl-6">
+          <label for="scanThreshold" class="text-[11px] font-semibold text-slate-600 whitespace-nowrap">Darkness:</label>
+          <input id="scanThreshold" type="range" min="100" max="230" value="165" class="w-full accent-blue-600 cursor-pointer" />
+          <span id="scanThresholdVal" class="text-xs font-bold text-blue-700 w-7 text-right">165</span>
+        </div>
+      </div>
+
+      <!-- Interactive Crop & Rotate Area -->
+      <div id="cropSection" tabindex="-1" class="hidden space-y-3 border border-slate-200 rounded-xl p-3 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-[11px] sm:text-xs px-2.5 py-1.5 rounded-lg">
+          <span><b>Original:</b> <span id="origInfoBadge">-</span></span>
+          <button id="changePhotoBtn" type="button" class="font-bold text-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-blue-500 rounded px-1">
+            Change Image
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-xs sm:text-sm font-bold text-slate-800">Crop & Adjust</span>
+          <div class="flex flex-wrap gap-1">
+            <button id="rotLeft" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">-90°</button>
+            <button id="rotRight" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">+90°</button>
+            <button id="zoomIn" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Zoom +</button>
+            <button id="zoomOut" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Zoom -</button>
+            <button id="resetCrop" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Reset</button>
+          </div>
+        </div>
+
+        <div class="relative h-64 sm:h-80 overflow-hidden bg-slate-200 rounded-xl border border-slate-300 flex items-center justify-center">
+          <img id="cropImage" class="max-w-full block" alt="Crop source" />
+          <div id="faceGuideSvg" class="face-guide-overlay hidden">
+            <svg viewBox="0 0 200 240" class="h-48 sm:h-56 w-auto opacity-55">
+              <ellipse cx="100" cy="95" rx="46" ry="58" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6,4" />
+              <path d="M 35 230 Q 45 170 100 170 Q 155 170 165 230" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6,4" />
+            </svg>
+          </div>
+        </div>
+
+        <button id="applyCropBtn" type="button" class="w-full min-h-[46px] py-3 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition">
+          Resize & Add to Form Kit
+        </button>
+      </div>
+
+      <!-- Final Result -->
+      <div id="resultArea" class="hidden border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5">
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex flex-col sm:flex-row items-center gap-3.5 text-center sm:text-left">
+            <img id="previewImg" class="max-h-32 max-w-[140px] rounded-xl border-2 border-white bg-white shadow" alt="Final Output" />
+            <div class="space-y-1">
+              <span id="statusBadge" class="inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full">Form Upload Ready</span>
+              <ul class="text-xs text-slate-700 space-y-0.5 font-medium">
+                <li><b>Original:</b> <span id="outOrigInfo" class="text-slate-600">-</span></li>
+                <li><span id="sizeIcon" class="font-bold text-green-700">OK</span> <b>New Size:</b> <span id="outSize" class="text-green-700 font-bold">-</span> <span id="outRangeNote" class="text-slate-500 text-[11px]"></span></li>
+                <li><b>Dimensions:</b> <span id="outDim">-</span> • <span id="outDpi">-</span> • <span id="outFmt">JPG</span></li>
+              </ul>
+              <p id="sizeWarningMsg" class="hidden text-xs text-red-700 font-semibold pt-1"></p>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 w-full sm:w-52">
+            <div>
+              <label for="customFileName" class="block text-[11px] font-semibold text-slate-600 mb-0.5">Custom File Name (Optional)</label>
+              <input id="customFileName" type="text" placeholder="e.g. Raushan_Photo" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+            </div>
+            <button id="downloadBtn" type="button" class="w-full min-h-[44px] bg-green-600 hover:bg-green-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download <span id="dlFmtLabel">JPG</span></span>
+            </button>
+            <button id="uploadNewBtn" type="button" class="w-full min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold px-4 py-2 rounded-xl text-xs transition">
+              Upload New Image
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Ready Form Kit ZIP Bar -->
+    <section id="zipKitBar" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Ready Form Kit (<span id="zipCount">0</span> Files)</div>
+        <div id="zipItemTags" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="clearKitBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-red-600 px-2.5 py-2">Clear</button>
+        <button id="downloadZipBtn" type="button" class="min-h-[42px] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition inline-flex items-center gap-1.5">
+          <i data-lucide="archive" class="w-4 h-4"></i> Download All (.ZIP)
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODE 2: IMAGE TO PDF (100/200/300 KB) ==================== -->
+  <main id="pdfModeSection" class="hidden max-w-4xl w-full mx-auto px-3 py-3 space-y-4 flex-1">
+    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-4">
+      <div>
+        <h2 class="text-base sm:text-xl font-bold text-slate-900">Document Image to PDF</h2>
+        <p class="text-xs text-slate-500">Marksheet, Caste/Income/Domicile ya Aadhaar photos ko 100KB / 200KB / 300KB A4 PDF banayein.</p>
+      </div>
+
+      <!-- Upload Multiple Images for PDF -->
+      <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
+        <input id="pdfFileInput" type="file" accept="image/*" multiple class="hidden" />
+        <button id="pdfUploadTriggerBtn" type="button"
+          class="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="file-plus" class="w-4 h-4"></i>
+          <span>Document Photos Upload Karein (1 ya Zyada)</span>
+        </button>
+        <p class="text-[11px] text-slate-500 mt-2">Saare pages ek hi A4 PDF mein merge aur compress ho jayenge</p>
+      </div>
+
+      <!-- Document presets and target PDF size -->
+      <div class="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+        <div class="space-y-1.5">
+          <span class="block text-xs font-bold text-slate-700">Quick document presets:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-pdfkb="200" data-pdfname="Caste_Certificate" class="pdf-preset-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200">Caste Certificate (200 KB)</button>
+            <button type="button" data-pdfkb="200" data-pdfname="Income_Certificate" class="pdf-preset-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200">Income Certificate (200 KB)</button>
+            <button type="button" data-pdfkb="200" data-pdfname="Domicile_Certificate" class="pdf-preset-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200">Domicile Certificate (200 KB)</button>
+            <button type="button" data-pdfkb="100" data-pdfname="Aadhaar_Card" class="pdf-preset-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200">Aadhaar Card (100 KB)</button>
+            <button type="button" data-pdfkb="300" data-pdfname="10th_12th_Marksheet" class="pdf-preset-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-200">10th / 12th Marksheet (300 KB)</button>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <span class="block text-xs font-bold text-slate-700">Target PDF Size Chunein:</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-pdfkb="100" class="pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm">≤ 100 KB</button>
+            <button type="button" data-pdfkb="200" class="pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">≤ 200 KB</button>
+            <button type="button" data-pdfkb="300" class="pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">≤ 300 KB</button>
+            <button type="button" data-pdfkb="500" class="pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100">≤ 500 KB</button>
+            <div class="flex items-center gap-1 ml-auto">
+              <label for="pdfTargetKb" class="text-[11px] font-semibold text-slate-600">Custom:</label>
+              <input id="pdfTargetKb" type="number" value="100" min="30" max="2000" class="w-16 border border-slate-300 rounded-lg px-1.5 py-1 text-xs font-bold text-center bg-white" />
+              <span class="text-[11px] font-semibold text-slate-600">KB</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Pages Preview -->
+      <div id="pdfPreviewList" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">Selected Pages (<span id="pdfPageCount">0</span>)</span>
+          <button id="clearPdfBtn" type="button" class="text-xs font-semibold text-red-600 hover:underline">Clear All</button>
+        </div>
+        <div id="pdfThumbGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <input id="pdfFileName" type="text" placeholder="PDF Name (e.g. 10th_Marksheet)" class="border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white" />
+          <button id="generatePdfBtn" type="button" class="min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl shadow-md transition text-sm">
+            Compress & Create PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- PDF Result -->
+      <div id="pdfResultBox" class="hidden border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="space-y-1 text-center sm:text-left">
+          <span id="pdfStatusBadge" class="inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full">PDF Ready</span>
+          <p class="text-sm font-bold text-slate-800">Final PDF Size: <span id="pdfFinalSize" class="text-green-700">-</span></p>
+        </div>
+        <button id="downloadPdfBtn" type="button" class="w-full sm:w-auto min-h-[44px] bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <section class="max-w-4xl w-full mx-auto px-3 mt-4" aria-labelledby="examSpecificationsTitle">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <h2 id="examSpecificationsTitle" class="text-sm font-bold text-slate-900 mb-2">BPSC Photo & Signature Specifications</h2>
+      <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700">
+        <li><b>Photo:</b> 250 × 250 px, 20–50 KB, JPG</li>
+        <li><b>Signature:</b> 220 × 100 px, 10–20 KB, English or Hindi</li>
+        <li><b>Resolution:</b> 200 DPI</li>
+        <li><b>Quick tip:</b> Use a clear, recent photo with a plain background and keep the signature within the crop area.</li>
+      </ul>
+      <p class="mt-2 text-[11px] text-slate-500">Preset values are a guide; confirm the latest BPSC notification before submitting your form.</p>
+    </div>
+  </section>
+
+  <!-- Popular Exam Direct Links -->
+  <section class="max-w-4xl w-full mx-auto px-3 mt-4">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
+      <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wide mb-2.5">Popular Exam Presets</h2>
+      <div class="flex flex-wrap gap-2">
+        <a href="bpsc-photo-resizer.html" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition">BPSC Photo & Sign</a>
+        <a href="ssc-photo-resizer.html" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition">SSC Photo & Sign</a>
+        <a href="rrb-photo-resizer.html" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Railway (RRB)</a>
+        <a href="bssc-photo-resizer.html" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition">BSSC Inter / CGL</a>
+        <a href="bihar-police-photo-resizer.html" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100 transition">Bihar Police</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Human-Made Multi-Column Footer -->
+  <footer class="bg-slate-900 text-slate-300 mt-10">
+    <div class="max-w-4xl mx-auto px-4 py-8 grid sm:grid-cols-3 gap-6 text-xs">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="w-6 h-6 rounded bg-white text-slate-900 font-bold flex items-center justify-center text-[11px]">EK</span>
+          <span class="text-white font-bold text-sm">ExamFormKit</span>
+        </div>
+        <p class="text-slate-400 leading-relaxed">
+          Free browser-based photo, signature and PDF utility built for Indian competitive exam students.
+        </p>
+      </div>
+      <div>
+        <h3 class="text-white font-semibold mb-2">Quick Links</h3>
+        <ul class="space-y-1.5 text-slate-400">
+          <li><a href="about.html" class="hover:text-white transition">About Us</a></li>
+          <li><a href="privacy-policy.html" class="hover:text-white transition">Privacy Policy</a></li>
+          <li><a href="terms.html" class="hover:text-white transition">Terms & Disclaimer</a></li>
+          <li><a href="contact.html" class="hover:text-white transition">Contact Support</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="text-white font-semibold mb-2">Disclaimer</h3>
+        <p class="text-slate-400 leading-relaxed">
+          ExamFormKit kisi bhi sarkari sanstha (BPSC, SSC, RRB) ki official website nahi hai. Official notification mein badlav hone par "Edit Size" use karein.
+        </p>
+      </div>
+    </div>
+    <div class="border-t border-slate-800 text-center py-3.5 px-3 text-[11px] text-slate-500">
+      © 2026 ExamFormKit. All rights reserved.
+    </div>
+  </footer>
+
+  <canvas id="outCanvas" class="hidden"></canvas>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  <script src="script.js"></script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js')
+          .then(reg => console.log('SW registered:', reg.scope))
+          .catch(err => console.log('SW registration failed:', err));
+      });
+    }
+  </script>
+</body>
+</html>

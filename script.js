@@ -123,7 +123,9 @@ function renderExamList(filter = "") {
 function selectExam(id) {
   activeExam = EXAMS.find(e => e.id === id) || EXAMS[0];
   try { window.history.replaceState({}, "", `${window.location.pathname}?exam=${activeExam.id}`); } catch (e) {}
-  document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
+  if (!document.body.dataset.exam) {
+    document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
+  }
   document.getElementById("activeExamTitle").textContent = activeExam.name;
   loadPresetToInputs();
   renderExamList(document.getElementById("examSearch").value);
@@ -205,7 +207,7 @@ document.getElementById("downloadZipBtn").onclick = async () => {
 function updateCropperRatio() {
   if (!cropper) return;
   const { w, h } = getTargetPixels();
-  const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+  const useDop = shouldUseDopStrip();
   const drawH = useDop ? h - Math.round(h * 0.18) : h;
   cropper.setAspectRatio(w / drawH);
 }
@@ -274,6 +276,10 @@ document.getElementById("enableDop").onchange = function () {
   document.getElementById("dopInputs").classList.toggle("hidden", !this.checked);
   updateCropperRatio();
 };
+document.getElementById("dopName").addEventListener("input", updateCropperRatio);
+["dopDate", "includeDopDate"].forEach(id => {
+  document.getElementById(id).addEventListener("change", updateCropperRatio);
+});
 document.getElementById("enableFaceGuide").onchange = updateFaceGuideVisibility;
 document.getElementById("enableScan").onchange = function () {
   document.getElementById("scanSliderWrap").classList.toggle("hidden", !this.checked);
@@ -288,7 +294,8 @@ document.getElementById("dopDate").value = new Date().toISOString().split("T")[0
 
 (function initUrlParam() {
   const urlParams = new URLSearchParams(window.location.search);
-  const paramExam = EXAMS.find(e => e.id === urlParams.get("exam"));
+  const requestedExam = urlParams.get("exam") || document.body.dataset.exam;
+  const paramExam = EXAMS.find(e => e.id === requestedExam);
   if (paramExam) { activeExam = paramExam; }
 })();
 
@@ -320,7 +327,7 @@ function handleImageFile(file) {
 
     if (cropper) cropper.destroy();
     const { w, h } = getTargetPixels();
-    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const useDop = shouldUseDopStrip();
     const drawH = useDop ? h - Math.round(h * 0.18) : h;
 
     cropper = new Cropper(cropImg, {
@@ -410,6 +417,24 @@ function formatDopDate(isoDate) {
   return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
 }
 
+function shouldUseDopStrip() {
+  const name = document.getElementById("dopName").value.trim();
+  const includeDate = document.getElementById("includeDopDate").checked;
+  const date = includeDate ? document.getElementById("dopDate").value : "";
+  return activeDoc === "photo" && document.getElementById("enableDop").checked && Boolean(name || date);
+}
+
+function fitDopFontSize(ctx, text, maxWidth, maxHeight, weight) {
+  let fontSize = Math.max(8, Math.floor(maxHeight * 0.72));
+  ctx.font = `${weight} ${fontSize}px Arial`;
+  while (fontSize > 8 && ctx.measureText(text).width > maxWidth) {
+    fontSize -= 1;
+    ctx.font = `${weight} ${fontSize}px Arial`;
+  }
+  return fontSize;
+}
+
+
 document.getElementById("applyCropBtn").onclick = async () => {
   if (!cropper) return;
   showProcessing("Image process ho raha hai...");
@@ -429,7 +454,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, w, h);
 
-    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const useDop = shouldUseDopStrip();
     const stripH = useDop ? Math.round(h * 0.18) : 0;
     const drawH = h - stripH;
 
@@ -453,13 +478,26 @@ document.getElementById("applyCropBtn").onclick = async () => {
       ctx.fillRect(0, drawH, w, stripH);
       ctx.fillStyle = "#000000";
       ctx.textAlign = "center";
-      const nameText = (document.getElementById("dopName").value || "YOUR NAME").toUpperCase();
-      const dateText = formatDopDate(document.getElementById("dopDate").value);
-      const fs = Math.max(10, Math.round(stripH * 0.34));
-      ctx.font = `bold ${fs}px Arial`;
-      ctx.fillText(nameText, w / 2, drawH + stripH * 0.44);
-      ctx.font = `${Math.max(9, fs - 1)}px Arial`;
-      ctx.fillText(dateText, w / 2, drawH + stripH * 0.86);
+      ctx.textBaseline = "middle";
+
+      const dopLines = [];
+      const nameText = document.getElementById("dopName").value.trim().toUpperCase();
+      const dateText = document.getElementById("includeDopDate").checked
+        ? formatDopDate(document.getElementById("dopDate").value)
+        : "";
+      if (nameText) dopLines.push({ text: nameText, weight: "bold" });
+      if (dateText) dopLines.push({ text: dateText, weight: "normal" });
+
+      const maxTextWidth = w * 0.92;
+      const maxLineHeight = dopLines.length === 1 ? stripH * 0.72 : stripH * 0.42;
+      dopLines.forEach((line, index) => {
+        const fontSize = fitDopFontSize(ctx, line.text, maxTextWidth, maxLineHeight, line.weight);
+        ctx.font = `${line.weight} ${fontSize}px Arial`;
+        const y = dopLines.length === 1
+          ? drawH + stripH / 2
+          : drawH + stripH * (index === 0 ? 0.29 : 0.72);
+        ctx.fillText(line.text, w / 2, y, maxTextWidth);
+      });
     }
 
     let finalBlob = null;
@@ -557,14 +595,24 @@ document.getElementById("pdfUploadTriggerBtn").onclick = () => {
   pdfFileInput.click();
 };
 
-document.querySelectorAll(".pdf-kb-btn").forEach(btn => {
-  btn.onclick = () => {
-    pdfTargetKbInput.value = btn.dataset.pdfkb;
-    document.querySelectorAll(".pdf-kb-btn").forEach(b => {
-      b.className = b === btn
-        ? "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm"
-        : "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
-    });
+function selectPdfTargetKb(targetKb) {
+  pdfTargetKbInput.value = targetKb;
+  document.querySelectorAll(".pdf-kb-btn").forEach(button => {
+    const isSelected = button.dataset.pdfkb === String(targetKb);
+    button.className = isSelected
+      ? "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm"
+      : "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+  });
+}
+
+document.querySelectorAll(".pdf-kb-btn").forEach(button => {
+  button.onclick = () => selectPdfTargetKb(button.dataset.pdfkb);
+});
+
+document.querySelectorAll(".pdf-preset-btn").forEach(button => {
+  button.onclick = () => {
+    selectPdfTargetKb(button.dataset.pdfkb);
+    document.getElementById("pdfFileName").value = button.dataset.pdfname;
   };
 });
 

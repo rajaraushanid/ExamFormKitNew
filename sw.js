@@ -2,10 +2,15 @@
 // ExamFormKit - Service Worker (Offline / PWA Support)
 // ============================================================
 
-const CACHE_NAME = "examformkit-v1";
+const CACHE_NAME = "examformkit-v2";
 const ASSETS = [
   "./",
   "./index.html",
+  "./ssc-photo-resizer.html",
+  "./bpsc-photo-resizer.html",
+  "./bssc-photo-resizer.html",
+  "./bihar-police-photo-resizer.html",
+  "./rrb-photo-resizer.html",
   "./style.css",
   "./script.js",
   "./manifest.json",
