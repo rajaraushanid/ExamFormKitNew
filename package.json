@@ -3,9 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "npm run build:css && npm run build:vendor",
+    "build": "npm run build:css && npm run build:vendor && npm run build:static",
     "build:css": "tailwindcss -i ./tailwind.input.css -o ./tailwind.generated.css --minify",
     "build:vendor": "node ./scripts/copy-vendor-assets.js",
+    "build:static": "node ./scripts/prepare-static-output.js",
     "test": "node --test"
   },
   "devDependencies": {
