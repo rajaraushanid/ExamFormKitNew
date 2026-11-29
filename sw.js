@@ -2,7 +2,7 @@
 // ExamFormKit - Service Worker (Offline / PWA Support)
 // ============================================================
 
-const CACHE_NAME = "examformkit-v6";
+const CACHE_NAME = "examformkit-v7";
 const ASSETS = [
   "./",
   "./index.html",

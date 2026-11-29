@@ -242,8 +242,10 @@
             <button id="zoomIn" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Zoom +</button>
             <button id="zoomOut" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Zoom -</button>
             <button id="resetCrop" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white border border-slate-300 rounded-md hover:bg-slate-100">Reset</button>
+            <button id="autoFaceFitBtn" type="button" class="hidden px-2.5 py-1.5 text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 rounded-md hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-blue-500">Auto Face Fit</button>
           </div>
         </div>
+        <p id="faceAutoStatus" class="hidden text-[11px] sm:text-xs text-emerald-700" aria-live="polite">Face auto-set ho gaya (aap manually zoom/drag bhi kar sakte hain)</p>
 
         <div class="relative h-64 sm:h-80 overflow-hidden bg-slate-200 rounded-xl border border-slate-300 flex items-center justify-center">
           <img id="cropImage" class="max-w-full block" alt="Crop source" />

@@ -16,6 +16,8 @@ const DOC_LABELS = {
 let activeExam = null;
 let activeDoc = "photo";
 let cropper = null;
+let faceDetectionRunId = 0;
+let mediaPipeFaceDetectorPromise = null;
 let finalBlobUrl = null;
 let origFileText = "";
 let currentUnit = "px";
@@ -180,13 +182,16 @@ function updateSpecDisplay() {
 }
 
 function resetWorkspace() {
+  faceDetectionRunId += 1;
   if (cropper) { cropper.destroy(); cropper = null; }
   document.getElementById("fileInput").value = "";
   document.getElementById("uploadBox").classList.remove("hidden");
   document.getElementById("cropSection").classList.add("hidden");
   document.getElementById("resultArea").classList.add("hidden");
   document.getElementById("uploadPromptText").textContent = `${DOC_LABELS[activeDoc]} Upload Karein`;
+  document.getElementById("faceAutoStatus").classList.add("hidden");
   updateFaceGuideVisibility();
+  updateAutoFaceControlsVisibility();
 }
 
 function updateZipBar() {
@@ -239,6 +244,144 @@ function updateFaceGuideVisibility() {
   const show = activeDoc === "photo" && document.getElementById("enableFaceGuide").checked;
   document.getElementById("faceGuideSvg").classList.toggle("hidden", !show);
 }
+
+function updateAutoFaceControlsVisibility() {
+  const button = document.getElementById("autoFaceFitBtn");
+  const status = document.getElementById("faceAutoStatus");
+  button.classList.toggle("hidden", activeDoc !== "photo");
+  if (activeDoc !== "photo") status.classList.add("hidden");
+}
+
+function normalizeFaceBox(face, image) {
+  const box = face && face.boundingBox ? face.boundingBox : face;
+  if (!box) return null;
+
+  const x = Number(box.x ?? box.originX);
+  const y = Number(box.y ?? box.originY);
+  const width = Number(box.width);
+  const height = Number(box.height);
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return null;
+
+  const left = Math.max(0, x);
+  const top = Math.max(0, y);
+  const right = Math.min(image.naturalWidth, x + width);
+  const bottom = Math.min(image.naturalHeight, y + height);
+  return right > left && bottom > top ? { x: left, y: top, width: right - left, height: bottom - top } : null;
+}
+
+async function loadMediaPipeFaceDetector() {
+  if (!mediaPipeFaceDetectorPromise) {
+    mediaPipeFaceDetectorPromise = (async () => {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs");
+      const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm");
+      return vision.FaceDetector.createFromOptions(files, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+          delegate: "CPU"
+        },
+        runningMode: "IMAGE",
+        minDetectionConfidence: 0.5
+      });
+    })().catch(error => {
+      mediaPipeFaceDetectorPromise = null;
+      throw error;
+    });
+  }
+  return mediaPipeFaceDetectorPromise;
+}
+
+async function detectPhotoFace(image) {
+  if (typeof window.FaceDetector === "function") {
+    try {
+      const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+      const faces = await detector.detect(image);
+      return faces.length ? normalizeFaceBox(faces[0], image) : null;
+    } catch (error) {
+      // Unsupported native implementations fall through to the lazy-loaded detector.
+    }
+  }
+
+  try {
+    const detector = await loadMediaPipeFaceDetector();
+    const result = detector.detect(image);
+    return result.detections.length ? normalizeFaceBox(result.detections[0], image) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function rotateFacePoint(point, width, height, rotation) {
+  if (rotation === 90) return { x: height - point.y, y: point.x };
+  if (rotation === 180) return { x: width - point.x, y: height - point.y };
+  if (rotation === 270) return { x: point.y, y: width - point.x };
+  return point;
+}
+
+function applyAutoFaceCrop(face, image) {
+  if (!cropper || activeDoc !== "photo") return false;
+
+  const imageData = cropper.getImageData();
+  const canvasData = cropper.getCanvasData();
+  const naturalWidth = imageData.naturalWidth || image.naturalWidth;
+  const naturalHeight = imageData.naturalHeight || image.naturalHeight;
+  const rotation = ((Math.round((imageData.rotate || 0) / 90) * 90) % 360 + 360) % 360;
+  const corners = [
+    { x: face.x, y: face.y },
+    { x: face.x + face.width, y: face.y },
+    { x: face.x, y: face.y + face.height },
+    { x: face.x + face.width, y: face.y + face.height }
+  ].map(point => rotateFacePoint(point, naturalWidth, naturalHeight, rotation));
+  const faceLeft = Math.min(...corners.map(point => point.x));
+  const faceTop = Math.min(...corners.map(point => point.y));
+  const faceRight = Math.max(...corners.map(point => point.x));
+  const faceBottom = Math.max(...corners.map(point => point.y));
+  const rotatedWidth = rotation % 180 ? naturalHeight : naturalWidth;
+  const rotatedHeight = rotation % 180 ? naturalWidth : naturalHeight;
+  const scaleX = canvasData.width / rotatedWidth;
+  const scaleY = canvasData.height / rotatedHeight;
+  const faceX = canvasData.left + faceLeft * scaleX;
+  const faceY = canvasData.top + faceTop * scaleY;
+  const faceWidth = (faceRight - faceLeft) * scaleX;
+  const faceHeight = (faceBottom - faceTop) * scaleY;
+  const { w, h } = getTargetPixels();
+  const drawH = shouldUseDopStrip() ? h - Math.round(h * 0.18) : h;
+  const aspectRatio = w / drawH;
+
+  cropper.setAspectRatio(aspectRatio);
+  let cropHeight = faceHeight / 0.27;
+  let cropWidth = cropHeight * aspectRatio;
+  const fitScale = Math.min(1, canvasData.width / cropWidth, canvasData.height / cropHeight);
+  cropWidth *= fitScale;
+  cropHeight *= fitScale;
+
+  const left = Math.max(canvasData.left, Math.min(faceX + faceWidth / 2 - cropWidth / 2, canvasData.left + canvasData.width - cropWidth));
+  const top = Math.max(canvasData.top, Math.min(faceY - cropHeight * 0.28, canvasData.top + canvasData.height - cropHeight));
+  cropper.setCropBoxData({ left, top, width: cropWidth, height: cropHeight });
+  const cropBox = cropper.getCropBoxData();
+  return cropBox.width > 0 && cropBox.height > 0;
+}
+
+async function runAutoFaceFit(runId) {
+  const status = document.getElementById("faceAutoStatus");
+  status.classList.add("hidden");
+  if (activeDoc !== "photo" || !cropper) return;
+
+  const image = document.getElementById("cropImage");
+  let timeoutId;
+  const timeout = new Promise(resolve => {
+    timeoutId = window.setTimeout(() => resolve(null), 3000);
+  });
+  const face = await Promise.race([detectPhotoFace(image), timeout]).catch(() => null);
+  window.clearTimeout(timeoutId);
+
+  if (!face || runId !== faceDetectionRunId || activeDoc !== "photo" || !cropper) return;
+  try {
+    if (applyAutoFaceCrop(face, image)) status.classList.remove("hidden");
+  } catch (error) {
+    status.classList.add("hidden");
+  }
+}
+
 
 document.getElementById("toggleExamDrawer").onclick = () => {
   const drawer = document.getElementById("examDrawer");
@@ -364,6 +507,7 @@ document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
 
 function handleImageFile(file) {
   if (!file) return;
+  const runId = ++faceDetectionRunId;
   if (!isSupportedImageFile(file)) {
     setFileMessage("imageUploadError", "Sirf JPG, PNG ya WebP image select karein.");
     return;
@@ -385,7 +529,9 @@ function handleImageFile(file) {
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
     document.getElementById("resultArea").classList.add("hidden");
+    document.getElementById("faceAutoStatus").classList.add("hidden");
     updateFaceGuideVisibility();
+    updateAutoFaceControlsVisibility();
 
     if (cropper) cropper.destroy();
     const { w, h } = getTargetPixels();
@@ -395,7 +541,10 @@ function handleImageFile(file) {
     cropper = new Cropper(cropImg, {
       aspectRatio: w / drawH,
       viewMode: 1,
-      autoCropArea: 0.9
+      autoCropArea: 0.9,
+      ready: () => {
+        if (activeDoc === "photo" && runId === faceDetectionRunId) runAutoFaceFit(runId);
+      }
     });
     document.getElementById("cropSection").focus({ preventScroll: true });
     document.getElementById("cropSection").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
@@ -439,6 +588,10 @@ document.getElementById("rotRight").onclick = () => cropper && cropper.rotate(90
 document.getElementById("zoomIn").onclick = () => cropper && cropper.zoom(0.1);
 document.getElementById("zoomOut").onclick = () => cropper && cropper.zoom(-0.1);
 document.getElementById("resetCrop").onclick = () => cropper && cropper.reset();
+document.getElementById("autoFaceFitBtn").onclick = () => {
+  if (activeDoc !== "photo" || !cropper) return;
+  runAutoFaceFit(++faceDetectionRunId);
+};
 
 function setJpegDpi(uint8, dpi) {
   if (uint8[0] === 0xFF && uint8[1] === 0xD8 && uint8[2] === 0xFF && uint8[3] === 0xE0) {
