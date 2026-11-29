@@ -18,6 +18,12 @@ let activeDoc = "photo";
 let cropper = null;
 let faceDetectionRunId = 0;
 let mediaPipeFaceDetectorPromise = null;
+let mediaPipeImageSegmenterPromise = null;
+let currentPhotoOriginalSrc = "";
+let currentPhotoWhiteBgSrc = "";
+let whiteBgApplied = false;
+let whiteBgProcessing = false;
+let whiteBgRunId = 0;
 let finalBlobUrl = null;
 let origFileText = "";
 let currentUnit = "px";
@@ -30,6 +36,19 @@ processingOverlay.innerHTML = `
   <div id="processingMsg" class="text-sm font-medium">Process ho raha hai...</div>
 `;
 document.body.appendChild(processingOverlay);
+
+const whiteBgButton = document.createElement("button");
+whiteBgButton.type = "button";
+whiteBgButton.className = "hidden white-bg-button";
+whiteBgButton.textContent = "White BG";
+whiteBgButton.setAttribute("aria-pressed", "false");
+document.getElementById("autoFaceFitBtn").after(whiteBgButton);
+
+const whiteBgStatus = document.createElement("p");
+whiteBgStatus.className = "hidden white-bg-status";
+whiteBgStatus.setAttribute("role", "status");
+whiteBgStatus.setAttribute("aria-live", "polite");
+document.getElementById("faceAutoStatus").after(whiteBgStatus);
 
 function showProcessing(msg = "Process ho raha hai...") {
   document.getElementById("processingMsg").textContent = msg;
@@ -297,7 +316,14 @@ function updateAutoFaceControlsVisibility() {
   const button = document.getElementById("autoFaceFitBtn");
   const status = document.getElementById("faceAutoStatus");
   button.classList.toggle("hidden", activeDoc !== "photo");
-  if (activeDoc !== "photo") status.classList.add("hidden");
+  whiteBgButton.classList.toggle("hidden", activeDoc !== "photo");
+  whiteBgButton.disabled = whiteBgProcessing;
+  if (activeDoc !== "photo") {
+    status.classList.add("hidden");
+    whiteBgStatus.classList.add("hidden");
+    whiteBgRunId += 1;
+    whiteBgProcessing = false;
+  }
 }
 
 function normalizeFaceBox(face, image) {
@@ -337,6 +363,166 @@ async function loadMediaPipeFaceDetector() {
   }
   return mediaPipeFaceDetectorPromise;
 }
+
+async function loadMediaPipeImageSegmenter() {
+  if (!mediaPipeImageSegmenterPromise) {
+    mediaPipeImageSegmenterPromise = (async () => {
+      const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.mjs");
+      const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm");
+      return vision.ImageSegmenter.createFromOptions(files, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+          delegate: "CPU"
+        },
+        runningMode: "IMAGE",
+        outputCategoryMask: false,
+        outputConfidenceMasks: true
+      });
+    })().catch(error => {
+      mediaPipeImageSegmenterPromise = null;
+      throw error;
+    });
+  }
+  return mediaPipeImageSegmenterPromise;
+}
+
+function withTimeout(promise, timeoutMs) {
+  let timeoutId;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timeoutId = window.setTimeout(() => reject(new Error("Background model timeout")), timeoutMs);
+    })
+  ]).finally(() => window.clearTimeout(timeoutId));
+}
+
+async function createWhiteBackgroundSource(source) {
+  const image = await loadImageObj(source);
+  if (!image) throw new Error("Photo could not be loaded for segmentation.");
+
+  const segmenter = await withTimeout(loadMediaPipeImageSegmenter(), 25000);
+  const result = segmenter.segment(image);
+  try {
+    const masks = result.confidenceMasks || [];
+    const labels = segmenter.getLabels?.() || [];
+    const personLabelIndex = labels.findIndex(label => /person|foreground/i.test(label));
+    const maskIndex = personLabelIndex >= 0 ? personLabelIndex : (masks.length > 1 ? 1 : 0);
+    const personMask = masks[maskIndex];
+    if (!personMask) throw new Error("No foreground mask returned.");
+
+    const maskWidth = personMask.width;
+    const maskHeight = personMask.height;
+    const confidence = personMask.getAsFloat32Array();
+    if (!maskWidth || !maskHeight || confidence.length !== maskWidth * maskHeight) {
+      throw new Error("Invalid foreground mask returned.");
+    }
+
+    let peakConfidence = 0;
+    for (let index = 0; index < confidence.length; index += 1) {
+      if (confidence[index] > peakConfidence) peakConfidence = confidence[index];
+    }
+    if (peakConfidence < 0.2) throw new Error("No clear foreground detected.");
+
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = maskWidth;
+    maskCanvas.height = maskHeight;
+    const maskContext = maskCanvas.getContext("2d");
+    if (!maskContext) throw new Error("Foreground mask canvas is unavailable.");
+    const maskPixels = maskContext.createImageData(maskWidth, maskHeight);
+    for (let index = 0; index < confidence.length; index += 1) {
+      const probability = Math.min(1, Math.max(0, confidence[index] || 0));
+      const normalized = Math.min(1, Math.max(0, (probability - 0.2) / 0.58));
+      const alpha = normalized * normalized * (3 - 2 * normalized);
+      const pixelOffset = index * 4;
+      maskPixels.data[pixelOffset] = 255;
+      maskPixels.data[pixelOffset + 1] = 255;
+      maskPixels.data[pixelOffset + 2] = 255;
+      maskPixels.data[pixelOffset + 3] = Math.round(alpha * 255);
+    }
+    maskContext.putImageData(maskPixels, 0, 0);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo canvas is unavailable.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = "destination-in";
+    context.drawImage(maskCanvas, 0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = "destination-over";
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = "source-over";
+    return canvas.toDataURL("image/jpeg", 0.95);
+  } finally {
+    result.close?.();
+  }
+}
+
+function updateWhiteBgButton() {
+  whiteBgButton.textContent = whiteBgApplied ? "Original BG" : "White BG";
+  whiteBgButton.setAttribute("aria-pressed", String(whiteBgApplied));
+  whiteBgButton.setAttribute(
+    "aria-label",
+    whiteBgApplied ? "Original background restore karein" : "Photo ka background safed karein"
+  );
+  whiteBgButton.disabled = whiteBgProcessing;
+}
+
+async function handleWhiteBackgroundClick() {
+  if (activeDoc !== "photo" || !cropper || !currentPhotoOriginalSrc || whiteBgProcessing) return;
+
+  if (whiteBgApplied) {
+    const cropData = cropper.getData(true);
+    whiteBgApplied = false;
+    initializeMainPhotoCropper(currentPhotoOriginalSrc, { cropData });
+    updateWhiteBgButton();
+    whiteBgStatus.textContent = "Original background restore kar diya.";
+    whiteBgStatus.classList.remove("hidden");
+    return;
+  }
+
+  if (currentPhotoWhiteBgSrc) {
+    const cropData = cropper.getData(true);
+    whiteBgApplied = true;
+    initializeMainPhotoCropper(currentPhotoWhiteBgSrc, { cropData });
+    updateWhiteBgButton();
+    whiteBgStatus.textContent = "Background white ho gaya. Original BG par click karke undo karein.";
+    whiteBgStatus.classList.remove("hidden");
+    return;
+  }
+
+  const runId = ++whiteBgRunId;
+  const originalSource = currentPhotoOriginalSrc;
+  whiteBgProcessing = true;
+  updateWhiteBgButton();
+  whiteBgStatus.textContent = "Background white ho raha hai...";
+  whiteBgStatus.classList.remove("hidden");
+
+  try {
+    const resultSource = await withTimeout(createWhiteBackgroundSource(originalSource), 30000);
+    if (runId !== whiteBgRunId || activeDoc !== "photo" || currentPhotoOriginalSrc !== originalSource) return;
+
+    const cropData = cropper?.getData(true);
+    currentPhotoWhiteBgSrc = resultSource;
+    whiteBgApplied = true;
+    initializeMainPhotoCropper(resultSource, { cropData });
+    updateWhiteBgButton();
+    whiteBgStatus.textContent = "Background white ho gaya. Original BG par click karke undo karein.";
+  } catch (error) {
+    console.warn("White background removal failed:", error);
+    if (runId === whiteBgRunId) {
+      whiteBgStatus.textContent = "White BG apply nahi ho saka. Could not detect subject, please try a different photo.";
+    }
+  } finally {
+    if (runId === whiteBgRunId) {
+      whiteBgProcessing = false;
+      updateWhiteBgButton();
+    }
+  }
+}
+
+whiteBgButton.addEventListener("click", handleWhiteBackgroundClick);
 
 async function detectPhotoFace(image) {
   if (typeof window.FaceDetector === "function") {
@@ -630,6 +816,32 @@ document.getElementById("uploadTriggerBtn").onclick = triggerFileSelect;
 document.getElementById("changePhotoBtn").onclick = triggerFileSelect;
 document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
 
+function initializeMainPhotoCropper(source, options = {}) {
+  const cropImg = document.getElementById("cropImage");
+  if (cropper) cropper.destroy();
+  cropImg.src = source;
+
+  const { w, h } = getTargetPixels();
+  const useDop = shouldUseDopStrip();
+  const drawH = useDop ? h - Math.round(h * 0.18) : h;
+  let nextCropper;
+
+  nextCropper = new Cropper(cropImg, {
+    aspectRatio: w / drawH,
+    viewMode: 1,
+    autoCropArea: 0.9,
+    ready: () => {
+      if (cropper !== nextCropper) return;
+      if (options.cropData) nextCropper.setData(options.cropData);
+      if (Number.isInteger(options.faceDetectionRunId) && activeDoc === "photo") {
+        runAutoFaceFit(options.faceDetectionRunId);
+      }
+    }
+  });
+  cropper = nextCropper;
+  return nextCropper;
+}
+
 async function handleImageFile(file) {
   if (!file) return;
   const runId = ++faceDetectionRunId;
@@ -663,26 +875,23 @@ async function handleImageFile(file) {
 
     const cropImg = document.getElementById("cropImage");
     cropImg.onerror = () => setFileMessage("imageUploadError", "Image open nahi ho saki. JPG, PNG, WebP, HEIC ya HEIF file dobara try karein.");
-    cropImg.src = ev.target.result;
+    currentPhotoOriginalSrc = ev.target.result;
+    currentPhotoWhiteBgSrc = "";
+    whiteBgApplied = false;
+    whiteBgProcessing = false;
+    whiteBgRunId += 1;
+    whiteBgButton.textContent = "White BG";
+    whiteBgButton.setAttribute("aria-pressed", "false");
+    whiteBgButton.disabled = false;
+    whiteBgStatus.classList.add("hidden");
+    whiteBgStatus.textContent = "";
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
     document.getElementById("resultArea").classList.add("hidden");
     document.getElementById("faceAutoStatus").classList.add("hidden");
     updateAutoFaceControlsVisibility();
 
-    if (cropper) cropper.destroy();
-    const { w, h } = getTargetPixels();
-    const useDop = shouldUseDopStrip();
-    const drawH = useDop ? h - Math.round(h * 0.18) : h;
-
-    cropper = new Cropper(cropImg, {
-      aspectRatio: w / drawH,
-      viewMode: 1,
-      autoCropArea: 0.9,
-      ready: () => {
-        if (activeDoc === "photo" && runId === faceDetectionRunId) runAutoFaceFit(runId);
-      }
-    });
+    initializeMainPhotoCropper(ev.target.result, { faceDetectionRunId: runId });
     document.getElementById("cropSection").focus({ preventScroll: true });
     document.getElementById("cropSection").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
   };
@@ -960,6 +1169,10 @@ document.getElementById("applyCropBtn").onclick = async () => {
 // ==================== MODE 2: IMAGE TO PDF LOGIC ====================
 let pdfImages = [];
 let pdfImageNames = [];
+const pdfCleanScanCache = new Map();
+const pdfCleanScanPending = new Map();
+let pdfCleanScanGeneration = 0;
+let pdfCleanScanRunId = 0;
 let finalPdfBlobUrl = null;
 let finalPdfZipBlobUrl = null;
 let finalPdfZipFilename = "";
@@ -1009,6 +1222,30 @@ if (pdfUploadBox && pdfPreviewList) pdfUploadBox.after(pdfPreviewList);
 const pdfFileNameInput = document.getElementById("pdfFileName");
 const generatePdfBtn = document.getElementById("generatePdfBtn");
 const pdfResultBox = document.getElementById("pdfResultBox");
+const pdfCleanScanToggle = document.createElement("input");
+pdfCleanScanToggle.type = "checkbox";
+pdfCleanScanToggle.id = "pdfCleanScanToggle";
+pdfCleanScanToggle.className = "pdf-clean-scan-checkbox";
+const pdfCleanScanLabel = document.createElement("label");
+pdfCleanScanLabel.className = "pdf-clean-scan-label";
+pdfCleanScanLabel.htmlFor = pdfCleanScanToggle.id;
+const pdfCleanScanCopy = document.createElement("span");
+pdfCleanScanCopy.className = "pdf-clean-scan-copy";
+const pdfCleanScanTitle = document.createElement("strong");
+pdfCleanScanTitle.textContent = "Clean Scan";
+const pdfCleanScanHelp = document.createElement("span");
+pdfCleanScanHelp.textContent = "Paper ko halka sa bright karein; color seals aur photos ko bachaye rakhein.";
+pdfCleanScanCopy.append(pdfCleanScanTitle, pdfCleanScanHelp);
+pdfCleanScanLabel.append(pdfCleanScanToggle, pdfCleanScanCopy);
+const pdfCleanScanStatus = document.createElement("p");
+pdfCleanScanStatus.className = "hidden pdf-clean-scan-status";
+pdfCleanScanStatus.setAttribute("role", "status");
+pdfCleanScanStatus.setAttribute("aria-live", "polite");
+const pdfCleanScanControl = document.createElement("div");
+pdfCleanScanControl.className = "pdf-clean-scan-control";
+pdfCleanScanControl.append(pdfCleanScanLabel, pdfCleanScanStatus);
+const pdfTargetGroup = pdfTargetKbInput?.parentElement?.parentElement?.parentElement;
+pdfTargetGroup?.appendChild(pdfCleanScanControl);
 const pdfResultSummary = pdfResultBox?.firstElementChild ?? null;
 const pdfMergedActions = document.getElementById("downloadPdfBtn")?.parentElement ?? null;
 const pdfOutputModeToggle = document.createElement("div");
@@ -1182,9 +1419,204 @@ function getUniquePdfFilename(sourceName, index, usedNames) {
   return filename;
 }
 
+function smoothStep(edge0, edge1, value) {
+  const amount = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return amount * amount * (3 - 2 * amount);
+}
+
+async function createCleanScanImage(source) {
+  const image = await loadImageObj(source);
+  if (!image) throw new Error("Document page could not be loaded.");
+
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Clean Scan canvas is unavailable.");
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = imageData.data;
+  for (let index = 0; index < pixels.length; index += 4) {
+    const red = pixels[index];
+    const green = pixels[index + 1];
+    const blue = pixels[index + 2];
+    const luminance = 0.299 * red + 0.587 * green + 0.114 * blue;
+    const chroma = Math.max(red, green, blue) - Math.min(red, green, blue);
+    const neutralPaper = 1 - smoothStep(18, 82, chroma);
+    const paperLikelihood = smoothStep(88, 226, luminance) * neutralPaper;
+    const inkLikelihood = 1 - smoothStep(42, 142, luminance);
+    const contrast = 1.035 + inkLikelihood * 0.045;
+    const whiten = paperLikelihood * 0.24;
+
+    pixels[index] = Math.min(255, Math.max(0, (128 + (red - 128) * contrast) * (1 - whiten) + 255 * whiten));
+    pixels[index + 1] = Math.min(255, Math.max(0, (128 + (green - 128) * contrast) * (1 - whiten) + 255 * whiten));
+    pixels[index + 2] = Math.min(255, Math.max(0, (128 + (blue - 128) * contrast) * (1 - whiten) + 255 * whiten));
+  }
+  context.putImageData(imageData, 0, 0);
+  return canvas.toDataURL("image/jpeg", 0.94);
+}
+
+function getPdfCleanScanImage(source) {
+  if (pdfCleanScanCache.has(source)) return Promise.resolve(pdfCleanScanCache.get(source));
+  if (pdfCleanScanPending.has(source)) return pdfCleanScanPending.get(source);
+
+  const generation = pdfCleanScanGeneration;
+  const task = createCleanScanImage(source)
+    .then(cleanedSource => {
+      if (generation === pdfCleanScanGeneration) pdfCleanScanCache.set(source, cleanedSource);
+      return cleanedSource;
+    })
+    .finally(() => pdfCleanScanPending.delete(source));
+  pdfCleanScanPending.set(source, task);
+  return task;
+}
+
+pdfCleanScanToggle.addEventListener("change", () => {
+  pdfResultBox.classList.add("hidden");
+  clearPdfGeneratedFiles();
+  renderPdfThumbs();
+});
+
+const pdfCropModal = document.createElement("div");
+pdfCropModal.className = "pdf-crop-modal hidden";
+pdfCropModal.setAttribute("aria-label", "Document page crop editor");
+pdfCropModal.innerHTML = `
+  <section class="pdf-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfCropTitle" tabindex="-1">
+    <header class="pdf-crop-header">
+      <h2 id="pdfCropTitle" class="pdf-crop-title">Document page crop karein</h2>
+      <button type="button" class="pdf-crop-close" data-crop-close aria-label="Crop editor band karein">×</button>
+    </header>
+    <div class="pdf-crop-stage"><img data-crop-image alt="Selected document page crop preview" /></div>
+    <p class="pdf-crop-status" data-crop-status role="status" aria-live="polite">Crop area select karein; image move aur zoom bhi kar sakte hain.</p>
+    <div class="pdf-crop-actions">
+      <button type="button" data-crop-rotate>90° ghumayein</button>
+      <button type="button" data-crop-reset>Reset</button>
+      <button type="button" data-crop-close>Cancel</button>
+      <button type="button" class="pdf-crop-save" data-crop-save disabled>Save Crop</button>
+    </div>
+  </section>
+`;
+document.body.appendChild(pdfCropModal);
+const pdfCropImage = pdfCropModal.querySelector("[data-crop-image]");
+const pdfCropStatus = pdfCropModal.querySelector("[data-crop-status]");
+const pdfCropSaveButton = pdfCropModal.querySelector("[data-crop-save]");
+let pdfPageCropper = null;
+let pdfCropPageIndex = -1;
+let pdfCropFocusTarget = null;
+let pdfCropRunId = 0;
+
+function focusPdfCropTrigger(index) {
+  const cropButton = document.querySelector(`#pdfThumbGrid [data-crop-index="${index}"]`);
+  const target = pdfCropFocusTarget?.isConnected ? pdfCropFocusTarget : cropButton;
+  target?.focus();
+  pdfCropFocusTarget = null;
+}
+
+function closePdfCropModal(restoreFocus = true) {
+  const pageIndex = pdfCropPageIndex;
+  pdfCropRunId += 1;
+  if (pdfPageCropper) pdfPageCropper.destroy();
+  pdfPageCropper = null;
+  pdfCropImage.onload = null;
+  pdfCropImage.onerror = null;
+  pdfCropModal.classList.add("hidden");
+  document.body.classList.remove("pdf-crop-open");
+  if (restoreFocus) requestAnimationFrame(() => focusPdfCropTrigger(pageIndex));
+}
+
+function openPdfCropModal(index, trigger) {
+  if (!window.Cropper || !pdfImages[index]) return;
+  pdfCropPageIndex = index;
+  pdfCropFocusTarget = trigger;
+  const runId = ++pdfCropRunId;
+  pdfCropStatus.textContent = "Crop area select karein; image move aur zoom bhi kar sakte hain.";
+  pdfCropSaveButton.disabled = true;
+  pdfCropModal.classList.remove("hidden");
+  document.body.classList.add("pdf-crop-open");
+  pdfCropModal.querySelector("[data-crop-close]").focus();
+
+  let initialized = false;
+  const initializeCropper = () => {
+    if (initialized || runId !== pdfCropRunId || !pdfCropImage.naturalWidth) return;
+    initialized = true;
+    pdfPageCropper = new Cropper(pdfCropImage, {
+      viewMode: 1,
+      autoCropArea: 0.92,
+      responsive: true,
+      background: false,
+      ready: () => {
+        if (runId !== pdfCropRunId) return;
+        pdfCropSaveButton.disabled = false;
+        pdfCropModal.querySelector("[data-crop-close]").focus();
+      }
+    });
+  };
+
+  pdfCropImage.onload = initializeCropper;
+  pdfCropImage.onerror = () => {
+    if (runId === pdfCropRunId) pdfCropStatus.textContent = "Page open nahi ho paaya. Dobara upload karke try karein.";
+  };
+  pdfCropImage.src = pdfImages[index];
+  if (pdfCropImage.complete && pdfCropImage.naturalWidth) requestAnimationFrame(initializeCropper);
+}
+
+pdfCropModal.addEventListener("click", event => {
+  if (event.target === pdfCropModal) closePdfCropModal();
+});
+pdfCropModal.querySelectorAll("[data-crop-close]").forEach(button => {
+  button.addEventListener("click", () => closePdfCropModal());
+});
+pdfCropModal.querySelector("[data-crop-rotate]").addEventListener("click", () => pdfPageCropper?.rotate(90));
+pdfCropModal.querySelector("[data-crop-reset]").addEventListener("click", () => pdfPageCropper?.reset());
+pdfCropModal.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closePdfCropModal();
+    return;
+  }
+  if (event.key !== "Tab") return;
+
+  const focusable = [...pdfCropModal.querySelectorAll("button:not(:disabled)")];
+  if (!focusable.length) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
+pdfCropSaveButton.addEventListener("click", () => {
+  if (!pdfPageCropper || pdfCropPageIndex < 0) return;
+  try {
+    const canvas = pdfPageCropper.getCroppedCanvas({ imageSmoothingEnabled: true, imageSmoothingQuality: "high", fillColor: "#fff" });
+    if (!canvas) throw new Error("Crop canvas could not be created.");
+    const oldSource = pdfImages[pdfCropPageIndex];
+    pdfImages[pdfCropPageIndex] = canvas.toDataURL("image/jpeg", 0.96);
+    pdfCleanScanCache.delete(oldSource);
+    pdfResultBox.classList.add("hidden");
+    clearPdfGeneratedFiles();
+    const pageIndex = pdfCropPageIndex;
+    closePdfCropModal(false);
+    renderPdfThumbs();
+    requestAnimationFrame(() => focusPdfCropTrigger(pageIndex));
+  } catch (error) {
+    console.error("PDF page crop failed:", error);
+    pdfCropStatus.textContent = "Crop save nahi ho saka. Dobara try karein.";
+  }
+});
+
 function renderPdfThumbs() {
   const list = document.getElementById("pdfPreviewList");
   const grid = document.getElementById("pdfThumbGrid");
+  const cleanScanRunId = ++pdfCleanScanRunId;
+  const cleanScanPromises = [];
+  const cleanScanEnabled = pdfCleanScanToggle.checked;
+  pdfResultBox.classList.add("hidden");
+  clearPdfGeneratedFiles();
   document.getElementById("pdfPageCount").textContent = pdfImages.length;
   if (pdfImages.length === 0) {
     list.classList.add("hidden");
@@ -1192,8 +1624,9 @@ function renderPdfThumbs() {
     pdfOutputModeToggle.classList.add("hidden");
     pdfOutputMode = "merge";
     updatePdfOutputModeButtons();
+    pdfCleanScanStatus.classList.add("hidden");
+    pdfCleanScanStatus.textContent = "";
     clearPdfGeneratedFiles();
-    pdfResultBox.classList.add("hidden");
     return;
   }
   list.classList.remove("hidden");
@@ -1201,19 +1634,36 @@ function renderPdfThumbs() {
   pdfOutputModeToggle.classList.toggle("hidden", pdfImages.length < 2);
   if (pdfImages.length < 2) pdfOutputMode = "merge";
   updatePdfOutputModeButtons();
+  pdfCleanScanStatus.classList.toggle("hidden", !cleanScanEnabled);
+  if (cleanScanEnabled) pdfCleanScanStatus.textContent = "Clean Scan preview taiyar ho raha hai...";
+  else pdfCleanScanStatus.textContent = "";
   grid.replaceChildren();
   pdfImages.forEach((src, idx) => {
     const card = document.createElement("article");
-    card.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
+    card.className = "pdf-page-card";
+    const imageWrap = document.createElement("div");
+    imageWrap.className = "pdf-page-image-wrap";
     const image = document.createElement("img");
-    image.src = src;
+    image.src = cleanScanEnabled ? (pdfCleanScanCache.get(src) || src) : src;
     image.alt = `Document page ${idx + 1} ka preview`;
-    image.className = "w-full h-full object-cover";
+    image.className = "pdf-page-image";
+    if (cleanScanEnabled) {
+      const cleanPromise = getPdfCleanScanImage(src).then(cleanedSource => {
+        if (cleanScanRunId === pdfCleanScanRunId && pdfCleanScanToggle.checked && image.isConnected && pdfImages[idx] === src) {
+          image.src = cleanedSource;
+        }
+        return true;
+      }).catch(error => {
+        console.warn("Clean Scan preview fallback used:", error);
+        return false;
+      });
+      cleanScanPromises.push(cleanPromise);
+    }
     const pageNumber = document.createElement("span");
-    pageNumber.className = "absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded";
+    pageNumber.className = "pdf-page-number";
     pageNumber.textContent = `P${idx + 1}`;
     const actions = document.createElement("div");
-    actions.className = "pdf-page-actions absolute top-1 right-1";
+    actions.className = "pdf-page-actions";
     const moveEarlier = document.createElement("button");
     moveEarlier.type = "button";
     moveEarlier.textContent = "↑";
@@ -1247,15 +1697,35 @@ function renderPdfThumbs() {
       pdfImageNames.splice(idx, 1);
       renderPdfThumbs();
     };
-    actions.append(moveEarlier, moveLater, remove);
-    card.append(image, pageNumber, actions);
+    const cropButton = document.createElement("button");
+    cropButton.type = "button";
+    cropButton.className = "pdf-page-crop-button";
+    cropButton.dataset.cropIndex = String(idx);
+    cropButton.textContent = "Crop";
+    cropButton.setAttribute("aria-label", `Page ${idx + 1} ko crop karein`);
+    cropButton.onclick = () => openPdfCropModal(idx, cropButton);
+    imageWrap.append(image, pageNumber);
+    actions.append(moveEarlier, moveLater, cropButton, remove);
+    card.append(imageWrap, actions);
     grid.appendChild(card);
   });
+
+  if (cleanScanEnabled) {
+    Promise.all(cleanScanPromises).then(results => {
+      if (cleanScanRunId !== pdfCleanScanRunId || !pdfCleanScanToggle.checked) return;
+      pdfCleanScanStatus.textContent = results.every(Boolean)
+        ? "Clean Scan preview taiyar hai. PDF isi saaf version se banega."
+        : "Kuch pages par Clean Scan nahi lag saka; unki original image use hogi.";
+    });
+  }
 }
 
 document.getElementById("clearPdfBtn").onclick = () => {
   pdfImages = [];
   pdfImageNames = [];
+  pdfCleanScanGeneration += 1;
+  pdfCleanScanCache.clear();
+  pdfCleanScanPending.clear();
   renderPdfThumbs();
 };
 
@@ -1296,7 +1766,27 @@ generatePdfBtn.onclick = async () => {
     }
 
     const { jsPDF } = window.jspdf;
-    const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
+    const cleanScanEnabled = pdfCleanScanToggle.checked;
+    pdfCleanScanToggle.disabled = true;
+    let imageSources = pdfImages.slice();
+    if (cleanScanEnabled) {
+      const cleanScanFailures = [];
+      pdfCleanScanStatus.classList.remove("hidden");
+      pdfCleanScanStatus.textContent = "Clean Scan PDF mein apply ho raha hai...";
+      imageSources = await Promise.all(pdfImages.map(async (source, index) => {
+        try {
+          return await getPdfCleanScanImage(source);
+        } catch (error) {
+          console.warn("Clean Scan fallback used for a PDF page:", error);
+          cleanScanFailures.push(index);
+          return source;
+        }
+      }));
+      pdfCleanScanStatus.textContent = cleanScanFailures.length
+        ? `${cleanScanFailures.length} page par Clean Scan nahi lag saka; original page use hui.`
+        : "Clean Scan PDF ke sabhi pages par apply ho gaya.";
+    }
+    const loadedImgs = await Promise.all(imageSources.map(loadImageObj));
     if (loadedImgs.some(image => !image)) throw new Error("Kuch images load nahi ho sakin.");
 
     async function buildPdf(images, maxDim, quality) {
@@ -1422,6 +1912,7 @@ generatePdfBtn.onclick = async () => {
     console.error("PDF generation failed:", error);
     setFileMessage("pdfUploadError", "PDF nahi ban paayi. Dobara koshish karein ya image ka format check karein.");
   } finally {
+    pdfCleanScanToggle.disabled = false;
     btn.textContent = "Compress karein aur PDF banayein";
     btn.disabled = false;
   }

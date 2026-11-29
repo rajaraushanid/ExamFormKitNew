@@ -47,7 +47,22 @@ test("every photo and PDF tool advertises HEIC and HEIF support", () => {
     const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
     assert.match(html, /id="fileInput"[^>]*\.heic[^>]*\.heif/, `${file} photo input should accept HEIC and HEIF`);
     assert.match(html, /id="pdfFileInput"[^>]*\.heic[^>]*\.heif/, `${file} PDF input should accept HEIC and HEIF`);
+    assert.match(html, /href="style\.css"/, `${file} should use the shared feature styles`);
+    assert.match(html, /src="script\.js"/, `${file} should use the shared feature logic`);
   }
+});
+
+test("shared photo and PDF logic includes the requested enhancements", () => {
+  const script = fs.readFileSync(path.join(projectRoot, "script.js"), "utf8");
+  const styles = fs.readFileSync(path.join(projectRoot, "style.css"), "utf8");
+
+  assert.match(script, /White BG/);
+  assert.match(script, /Could not detect subject, please try a different photo\./);
+  assert.match(script, /Clean Scan/);
+  assert.match(script, /pdf-page-crop-button/);
+  assert.match(script, /getCroppedCanvas/);
+  assert.match(styles, /pdf-crop-modal/);
+  assert.match(styles, /pdf-clean-scan-control/);
 });
 
 test("analytics consent UI and tracking are removed", () => {
