@@ -1,0 +1,35 @@
+{
+  "name": "ExamFormKit - Exam Photo & Signature Resizer",
+  "short_name": "ExamFormKit",
+  "description": "Free browser-based photo, signature, thumb, declaration resizer and Image-to-PDF tool for BPSC, BSSC, Bihar Police, SSC, Railway, UPSC, Banking, CTET, PAN and other Indian competitive exams.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "scope": "./",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>",
+      "sizes": "32x32",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["utilities", "education"],
+  "shortcuts": [
+    {
+      "name": "Photo & Sign Resizer",
+      "short_name": "Photo & Sign",
+      "url": "./index.html",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>", "sizes": "32x32" }]
+    },
+    {
+      "name": "Image to PDF",
+      "short_name": "Image to PDF",
+      "url": "./index.html",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>", "sizes": "32x32" }]
+    }
+  ]
+}

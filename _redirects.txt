@@ -1,0 +1,5 @@
+/rrb-photo-resizer.html    /?exam=rrb   301
+/bpsc-photo-resizer.html   /?exam=bpsc  301
+/bssc-photo-resizer.html   /?exam=bssc  301
+/police-photo-resizer.html /?exam=csbc  301
+/*                         /index.html  200

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- SEO Meta Tags -->
+  <title>SSC Photo & Signature Resizer Online (20KB-50KB) | ExamFormKit</title>
+  <meta name="description" content="Free online SSC Photo and Signature Resizer for SSC CGL, CHSL, GD, MTS & CPO. Resize photo to 20KB-50KB (3.5cm x 4.5cm) and signature to 10KB-20KB (4cm x 2cm) instantly." />
+  <meta name="keywords" content="SSC photo resizer, SSC signature resizer, SSC photo size 20kb to 50kb, SSC CGL photo resize, SSC GD photo converter, ExamFormKit" />
+  <link rel="canonical" href="https://examformkit-in.netlify.app/ssc-photo-resizer.html" />
+
+  <!-- Google Analytics (GA4) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8ZLRFFMSR"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-Q8ZLRFFMSR');
+  </script>
+
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f8fafc;
+      color: #1e293b;
+      line-height: 1.6;
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 20px;
+      text-align: center;
+    }
+    header a {
+      color: #38bdf8;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+    main {
+      max-width: 800px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin-top: 0;
+      color: #0f172a;
+    }
+    h2 {
+      font-size: 1.25rem;
+      color: #0f172a;
+      margin-top: 0;
+    }
+    .preset-btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    .preset-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .preset-btn.secondary {
+      background: #0ea5e9;
+    }
+    .tool-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      text-align: center;
+      background: #f1f5f9;
+    }
+    .wa-share {
+      display: inline-block;
+      margin-top: 16px;
+      background: #25d366;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+    }
+    .related-links a {
+      display: inline-block;
+      margin: 6px 8px 6px 0;
+      padding: 8px 12px;
+      background: #e2e8f0;
+      color: #0f172a;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 0.85rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="/">ExamFormKit</a>
+  </header>
+
+  <main>
+    <!-- HERO & TOOL SECTION -->
+    <section class="card">
+      <h1>SSC Photo & Signature Resizer (20KB – 50KB)</h1>
+      <p>
+        SSC CGL, CHSL, GD, MTS aur CPO online form ke liye apni photo aur signature ko exact dimension aur KB size me 1 click me resize karein. 100% free aur safe (aapki photo aapke phone/PC me hi process hoti hai).
+      </p>
+
+      <!-- Preset Selector Buttons -->
+      <div class="preset-btns">
+        <button class="preset-btn" onclick="selectPreset('photo')">SSC Photo (3.5×4.5 cm, 20-50KB)</button>
+        <button class="preset-btn secondary" onclick="selectPreset('sign')">SSC Signature (4.0×2.0 cm, 10-20KB)</button>
+      </div>
+
+      <!-- YAHAN APNA EXISTING RESIZER TOOL PASTE KAREIN -->
+      <div class="tool-box">
+        <p><strong>Upload Photo or Signature</strong></p>
+        <input type="file" id="fileInput" accept="image/jpeg, image/jpg, image/png" />
+        <p style="font-size: 0.85rem; color: #64748b;">(Apne existing resizer ka JS yahan connect karein)</p>
+      </div>
+
+      <!-- WhatsApp Share Button -->
+      <a class="wa-share"
+         href="https://api.whatsapp.com/send?text=SSC%20form%20ke%20liye%20exact%20size%20me%20Photo%20aur%20Signature%20resize%20karein%20free%20me:%20https://examformkit-in.netlify.app/ssc-photo-resizer.html"
+         target="_blank" rel="noopener">
+        Share on WhatsApp with Friends
+      </a>
+    </section>
+
+    <!-- SEO REQUIREMENT TEXT -->
+    <section class="card">
+      <h2>SSC Official Photo & Signature Size Requirements</h2>
+      <p>
+        Staff Selection Commission (SSC) ke sabhi exams (CGL, CHSL, GD Constable, MTS, Stenographer, JE) me form reject hone se bachane ke liye in rules ka dhyan rakhein:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Document</th>
+            <th>File Size</th>
+            <th>Dimensions</th>
+            <th>Format</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Passport Photo</strong></td>
+            <td>20 KB – 50 KB</td>
+            <td>3.5 cm × 4.5 cm</td>
+            <td>JPEG / JPG</td>
+          </tr>
+          <tr>
+            <td><strong>Signature</strong></td>
+            <td>10 KB – 20 KB</td>
+            <td>4.0 cm × 2.0 cm</td>
+            <td>JPEG / JPG</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul>
+        <li><strong>Plain Background:</strong> Photo ka background saaf (white ya light colour) hona chahiye.</li>
+        <li><strong>No Cap or Spectacles:</strong> Photo me topi ya chashma nahi hona chahiye aur dono kaan saaf dikhne chahiye.</li>
+        <li><strong>Clear Signature:</strong> Safed kagaz par black ya blue pen se sign karein; blurred signature reject ho sakta hai.</li>
+      </ul>
+    </section>
+
+    <!-- FAQ SECTION FOR GOOGLE RANKING -->
+    <section class="card">
+      <h2>Frequently Asked Questions (FAQ)</h2>
+      <p><strong>Q1. SSC form me signature ka size kitna hona chahiye?</strong><br />
+      SSC ke liye signature ka size 10 KB se 20 KB ke beech aur dimension 4.0 cm (width) × 2.0 cm (height) JPG format me hona chahiye.</p>
+
+      <p><strong>Q2. Kya ye tool mobile par kaam karta hai?</strong><br />
+      Haan, aap bina kisi app ko download kiye seedha apne mobile browser se photo aur signature resize kar sakte hain.</p>
+
+      <p><strong>Q3. Kya meri photo server par save hoti hai?</strong><br />
+      Nahi, ExamFormKit par saari image processing aapke browser me hi hoti hai, isliye aapka data 100% private rehta hai.</p>
+    </section>
+
+    <!-- INTERNAL LINKS TO OTHER EXAM PAGES -->
+    <section class="card">
+      <h2>Other Exam Photo Resizer Tools</h2>
+      <div class="related-links">
+        <a href="/bpsc-photo-resizer.html">BPSC Photo Resizer</a>
+        <a href="/rrb-photo-resizer.html">Railway RRB Resizer</a>
+        <a href="/bihar-police-photo-resizer.html">Bihar Police Resizer</a>
+        <a href="/ctet-photo-resizer.html">CTET Photo Resizer</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 ExamFormKit | Free Exam Form Utility Tools
+  </footer>
+
+</body>
+</html>

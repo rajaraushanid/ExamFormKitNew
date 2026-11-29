@@ -1,0 +1,705 @@
+// ============================================================
+// ExamFormKit - App Logic (extracted + improved from inline <script>)
+// ============================================================
+
+const DEFAULT_THUMB = { w: 240, h: 240, minKb: 20, maxKb: 50, dpi: 200 };
+const DEFAULT_DECL  = { w: 800, h: 400, minKb: 50, maxKb: 100, dpi: 200 };
+
+const DOC_LABELS = {
+  photo: "Photo",
+  enSign: "English Signature",
+  hiSign: "Hindi Signature",
+  thumb: "Left Thumb",
+  decl: "Declaration"
+};
+
+let activeExam = null;
+let activeDoc = "photo";
+let cropper = null;
+let finalBlobUrl = null;
+let origFileText = "";
+let currentUnit = "px";
+const readyKit = {};
+
+const processingOverlay = document.createElement("div");
+processingOverlay.className = "processing-overlay";
+processingOverlay.innerHTML = `
+  <div class="processing-spinner"></div>
+  <div id="processingMsg" class="text-sm font-medium">Processing...</div>
+`;
+document.body.appendChild(processingOverlay);
+
+function showProcessing(msg = "Processing...") {
+  document.getElementById("processingMsg").textContent = msg;
+  processingOverlay.style.display = "flex";
+}
+function hideProcessing() {
+  processingOverlay.style.display = "none";
+}
+
+function scrollBehavior() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+}
+
+function formatSize(bytes) {
+  if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+  return (bytes / 1024).toFixed(1) + " KB";
+}
+
+function toPixels(val, unit, dpi) {
+  const n = parseFloat(val) || 0;
+  if (unit === "cm") return Math.round((n * dpi) / 2.54);
+  if (unit === "mm") return Math.round((n * dpi) / 25.4);
+  if (unit === "in") return Math.round(n * dpi);
+  return Math.round(n);
+}
+
+function fromPixels(px, unit, dpi) {
+  if (unit === "cm") return +((px * 2.54) / dpi).toFixed(2);
+  if (unit === "mm") return +((px * 25.4) / dpi).toFixed(1);
+  if (unit === "in") return +(px / dpi).toFixed(2);
+  return Math.round(px);
+}
+
+function getTargetPixels() {
+  const dpi = parseInt(document.getElementById("inDpi").value) || 200;
+  const w = Math.max(10, toPixels(document.getElementById("inW").value, currentUnit, dpi));
+  const h = Math.max(10, toPixels(document.getElementById("inH").value, currentUnit, dpi));
+  return { w, h, dpi };
+}
+
+const EXAMS = [
+  { id: "bpsc", name: "BPSC (CCE / TRE / AE)", tags: "bihar bpsc teacher tre 71st 72nd", photo: { w: 250, h: 250, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 220, h: 100, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 220, h: 100, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "bssc", name: "BSSC (Inter / CGL / Steno)", tags: "bihar bssc steno cgl inter level", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "csbc", name: "CSBC Bihar Police Constable", tags: "bihar police constable special branch driver", photo: { w: 350, h: 450, minKb: 15, maxKb: 100, dpi: 200 }, enSign: { w: 350, h: 100, minKb: 15, maxKb: 50, dpi: 200 }, hiSign: { w: 350, h: 100, minKb: 15, maxKb: 50, dpi: 200 } },
+  { id: "bpssc", name: "BPSSC Bihar Police SI (Daroga)", tags: "bihar daroga si asi sub inspector", photo: { w: 200, h: 230, minKb: 15, maxKb: 25, dpi: 200 }, enSign: { w: 220, h: 100, minKb: 10, maxKb: 25, dpi: 200 }, hiSign: { w: 220, h: 100, minKb: 10, maxKb: 25, dpi: 200 } },
+  { id: "btsc", name: "BTSC (ANM / JE / Pharmacist)", tags: "bihar btsc anm dresser dentist je", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "bihar-civil-court", name: "Bihar Civil Court (Clerk / Peon)", tags: "bihar civil court clerk peon steno", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "bseb", name: "Bihar Board (STET / D.El.Ed / BSEB)", tags: "bihar board bseb stet deled matric inter", photo: { w: 200, h: 230, minKb: 20, maxKb: 100, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 50, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 50, dpi: 200 } },
+  { id: "beltron", name: "Bihar BELTRON (DEO / Steno)", tags: "bihar beltron bsedc deo programmer", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "patna-hc", name: "Patna High Court (Assistant / Mazdoor)", tags: "bihar patna high court assistant", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "ssc", name: "SSC (CGL / CHSL / GD / MTS)", tags: "central ssc gd mts cgl chsl cpo", photo: { w: 276, h: 354, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 472, h: 157, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 472, h: 157, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "rrb", name: "Railway (RRB NTPC / Group D / ALP)", tags: "railway rrb ntpc alp technician group d", photo: { w: 276, h: 354, minKb: 30, maxKb: 70, dpi: 200 }, enSign: { w: 140, h: 60, minKb: 30, maxKb: 70, dpi: 200 }, hiSign: { w: 140, h: 60, minKb: 30, maxKb: 70, dpi: 200 } },
+  { id: "upsc", name: "UPSC (CSE / NDA / CDS)", tags: "ias ips upsc nda cds capf", photo: { w: 350, h: 350, minKb: 20, maxKb: 300, dpi: 200 }, enSign: { w: 350, h: 350, minKb: 20, maxKb: 300, dpi: 200 }, hiSign: { w: 350, h: 350, minKb: 20, maxKb: 300, dpi: 200 } },
+  { id: "ibps", name: "Banking (IBPS / SBI PO & Clerk)", tags: "bank sbi ibps rrb po clerk rbi", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 140, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 140, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "ctet", name: "CTET / KVS / NVS", tags: "teacher ctet kvs nvs cbse", photo: { w: 276, h: 354, minKb: 10, maxKb: 100, dpi: 200 }, enSign: { w: 276, h: 118, minKb: 3, maxKb: 30, dpi: 200 }, hiSign: { w: 276, h: 118, minKb: 3, maxKb: 30, dpi: 200 } },
+  { id: "dsssb", name: "DSSSB (Delhi PRT / TGT / MTS)", tags: "delhi dsssb mts clerk teacher", photo: { w: 480, h: 672, minKb: 50, maxKb: 300, dpi: 200 }, enSign: { w: 140, h: 110, minKb: 10, maxKb: 40, dpi: 200 }, hiSign: { w: 140, h: 110, minKb: 10, maxKb: 40, dpi: 200 } },
+  { id: "up-police", name: "UP Police (Constable / SI)", tags: "up police constable daroga si upprpb", photo: { w: 276, h: 354, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 276, h: 118, minKb: 5, maxKb: 20, dpi: 200 }, hiSign: { w: 276, h: 118, minKb: 5, maxKb: 20, dpi: 200 } },
+  { id: "uppsc", name: "UPPSC / UPSSSC PET", tags: "up uppsc upsssc pet ro aro pcs", photo: { w: 276, h: 354, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 276, h: 118, minKb: 10, maxKb: 30, dpi: 200 }, hiSign: { w: 276, h: 118, minKb: 10, maxKb: 30, dpi: 200 } },
+  { id: "jssc", name: "JSSC / JPSC (Jharkhand)", tags: "jharkhand jssc jpsc cgl police", photo: { w: 200, h: 230, minKb: 20, maxKb: 50, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } },
+  { id: "agniveer-army", name: "Indian Army Agniveer", tags: "army agniveer gd clerk rally", photo: { w: 200, h: 230, minKb: 5, maxKb: 20, dpi: 200 }, enSign: { w: 140, h: 60, minKb: 5, maxKb: 10, dpi: 200 }, hiSign: { w: 140, h: 60, minKb: 5, maxKb: 10, dpi: 200 } },
+  { id: "agniveer-af", name: "Airforce Agniveer Vayu / AFCAT", tags: "airforce agniveer vayu afcat navy", photo: { w: 276, h: 354, minKb: 10, maxKb: 50, dpi: 200 }, enSign: { w: 276, h: 118, minKb: 10, maxKb: 50, dpi: 200 }, hiSign: { w: 276, h: 118, minKb: 10, maxKb: 50, dpi: 200 } },
+  { id: "neet", name: "NEET UG / JEE Main (NTA)", tags: "nta neet jee main entrance", photo: { w: 276, h: 354, minKb: 10, maxKb: 200, dpi: 200 }, enSign: { w: 275, h: 118, minKb: 4, maxKb: 30, dpi: 200 }, hiSign: { w: 275, h: 118, minKb: 4, maxKb: 30, dpi: 200 } },
+  { id: "cuet", name: "CUET UG / PG & GATE", tags: "cuet gate nta iit university", photo: { w: 276, h: 354, minKb: 10, maxKb: 200, dpi: 200 }, enSign: { w: 275, h: 118, minKb: 4, maxKb: 30, dpi: 200 }, hiSign: { w: 275, h: 118, minKb: 4, maxKb: 30, dpi: 200 } },
+  { id: "ignou", name: "IGNOU Admission / Exam", tags: "ignou distance mba ba ma admission", photo: { w: 200, h: 230, minKb: 10, maxKb: 100, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 100, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 100, dpi: 200 } },
+  { id: "pan", name: "PAN Card (NSDL / UTIITSL)", tags: "pan nsdl uti card income tax", photo: { w: 213, h: 213, minKb: 10, maxKb: 30, dpi: 300 }, enSign: { w: 444, h: 205, minKb: 10, maxKb: 60, dpi: 300 }, hiSign: { w: 444, h: 205, minKb: 10, maxKb: 60, dpi: 300 } },
+  { id: "parivahan", name: "Driving Licence (Parivahan / Sarathi)", tags: "dl driving licence sarathi parivahan passport", photo: { w: 200, h: 230, minKb: 10, maxKb: 20, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } }
+];
+
+function renderExamList(filter = "") {
+  const q = filter.trim().toLowerCase();
+  const examGrid = document.getElementById("examGrid");
+  const examNoMatch = document.getElementById("examNoMatch");
+  examGrid.innerHTML = "";
+  const matches = EXAMS.filter(e => (e.name + " " + e.tags).toLowerCase().includes(q));
+  examNoMatch.classList.toggle("hidden", matches.length > 0);
+  matches.forEach(exam => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    const isSel = exam.id === (activeExam ? activeExam.id : null);
+    btn.className = `px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${isSel ? "bg-blue-600 text-white border-blue-600 shadow-sm" : "bg-white text-slate-700 border-slate-200 hover:bg-blue-50"}`;
+    btn.textContent = exam.name;
+    btn.onclick = () => {
+      document.getElementById("examSearch").value = "";
+      selectExam(exam.id);
+      document.getElementById("examDrawer").classList.add("hidden");
+      document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", "false");
+      document.getElementById("examToggleLabel").textContent = "Change Exam";
+    };
+    examGrid.appendChild(btn);
+  });
+}
+
+function selectExam(id) {
+  activeExam = EXAMS.find(e => e.id === id) || EXAMS[0];
+  try { window.history.replaceState({}, "", `${window.location.pathname}?exam=${activeExam.id}`); } catch (e) {}
+  document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
+  document.getElementById("activeExamTitle").textContent = activeExam.name;
+  loadPresetToInputs();
+  renderExamList(document.getElementById("examSearch").value);
+}
+
+function loadPresetToInputs() {
+  const spec = activeExam[activeDoc] || (activeDoc === "thumb" ? DEFAULT_THUMB : DEFAULT_DECL);
+  currentUnit = "px";
+  document.getElementById("inUnit").value = "px";
+  document.querySelectorAll(".unit-lbl").forEach(el => el.textContent = "px");
+  document.getElementById("inW").value = spec.w;
+  document.getElementById("inH").value = spec.h;
+  document.getElementById("inMinKb").value = spec.minKb;
+  document.getElementById("inMaxKb").value = spec.maxKb;
+  document.getElementById("inDpi").value = spec.dpi;
+  updateSpecDisplay();
+  updateCropperRatio();
+}
+
+function updateSpecDisplay() {
+  const { w, h, dpi } = getTargetPixels();
+  const fmtText = document.getElementById("inFormat").value === "image/png" ? "PNG" : "JPG";
+  document.getElementById("specDim").textContent = `${w} × ${h} px`;
+  document.getElementById("specKb").textContent = `${document.getElementById("inMinKb").value}–${document.getElementById("inMaxKb").value} KB`;
+  document.getElementById("specDpi").textContent = `${dpi}`;
+  document.getElementById("specFormat").textContent = fmtText;
+  document.getElementById("dopBox").classList.toggle("hidden", activeDoc !== "photo");
+  document.getElementById("scanBox").classList.toggle("hidden", activeDoc === "photo");
+}
+
+function resetWorkspace() {
+  if (cropper) { cropper.destroy(); cropper = null; }
+  document.getElementById("fileInput").value = "";
+  document.getElementById("uploadBox").classList.remove("hidden");
+  document.getElementById("cropSection").classList.add("hidden");
+  document.getElementById("resultArea").classList.add("hidden");
+  document.getElementById("uploadPromptText").textContent = `${DOC_LABELS[activeDoc]} Upload Karein`;
+  updateFaceGuideVisibility();
+}
+
+function updateZipBar() {
+  const keys = Object.keys(readyKit);
+  const bar = document.getElementById("zipKitBar");
+  if (keys.length === 0) { bar.classList.add("hidden"); return; }
+  bar.classList.remove("hidden");
+  document.getElementById("zipCount").textContent = keys.length;
+  const tagsEl = document.getElementById("zipItemTags");
+  tagsEl.innerHTML = "";
+  keys.forEach(k => {
+    const span = document.createElement("span");
+    span.className = "inline-flex items-center gap-1 bg-white border border-indigo-200 text-indigo-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full";
+    span.textContent = readyKit[k].label;
+    tagsEl.appendChild(span);
+  });
+}
+
+document.getElementById("clearKitBtn").onclick = () => {
+  Object.keys(readyKit).forEach(k => delete readyKit[k]);
+  updateZipBar();
+};
+
+document.getElementById("downloadZipBtn").onclick = async () => {
+  showProcessing("ZIP taiyar ho raha hai...");
+  const zip = new JSZip();
+  Object.values(readyKit).forEach(item => zip.file(item.filename, item.blob));
+  try {
+    const content = await zip.generateAsync({ type: "blob" });
+    const url = URL.createObjectURL(content);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(activeExam ? activeExam.id : "exam")}_Form_Kit_ExamFormKit.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  } finally {
+    hideProcessing();
+  }
+};
+
+function updateCropperRatio() {
+  if (!cropper) return;
+  const { w, h } = getTargetPixels();
+  const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+  const drawH = useDop ? h - Math.round(h * 0.18) : h;
+  cropper.setAspectRatio(w / drawH);
+}
+
+function updateFaceGuideVisibility() {
+  const show = activeDoc === "photo" && document.getElementById("enableFaceGuide").checked;
+  document.getElementById("faceGuideSvg").classList.toggle("hidden", !show);
+}
+
+document.getElementById("toggleExamDrawer").onclick = () => {
+  const drawer = document.getElementById("examDrawer");
+  const isHidden = drawer.classList.toggle("hidden");
+  document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", String(!isHidden));
+  document.getElementById("examToggleLabel").textContent = isHidden ? "Change Exam" : "Close";
+  if (!isHidden) document.getElementById("examSearch").focus();
+};
+
+const modePhotoBtn = document.getElementById("modePhotoBtn");
+const modePdfBtn = document.getElementById("modePdfBtn");
+const photoModeSection = document.getElementById("photoModeSection");
+const pdfModeSection = document.getElementById("pdfModeSection");
+
+modePhotoBtn.onclick = () => {
+  photoModeSection.classList.remove("hidden");
+  pdfModeSection.classList.add("hidden");
+  modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
+  modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
+};
+modePdfBtn.onclick = () => {
+  pdfModeSection.classList.remove("hidden");
+  photoModeSection.classList.add("hidden");
+  modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
+  modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
+};
+
+document.querySelectorAll(".doc-tab").forEach(btn => {
+  btn.onclick = () => {
+    if (activeDoc === btn.dataset.doc) return;
+    activeDoc = btn.dataset.doc;
+    document.querySelectorAll(".doc-tab").forEach(b => {
+      b.className = b === btn
+        ? "doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm inline-flex items-center gap-1.5"
+        : "doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5";
+    });
+    resetWorkspace();
+    loadPresetToInputs();
+  };
+});
+
+document.getElementById("inUnit").onchange = function () {
+  const dpi = parseInt(document.getElementById("inDpi").value) || 200;
+  const pxW = toPixels(document.getElementById("inW").value, currentUnit, dpi);
+  const pxH = toPixels(document.getElementById("inH").value, currentUnit, dpi);
+  currentUnit = this.value;
+  document.querySelectorAll(".unit-lbl").forEach(el => el.textContent = currentUnit);
+  document.getElementById("inW").value = fromPixels(pxW, currentUnit, dpi);
+  document.getElementById("inH").value = fromPixels(pxH, currentUnit, dpi);
+  updateSpecDisplay();
+};
+
+[document.getElementById("inW"), document.getElementById("inH"), document.getElementById("inMinKb"), document.getElementById("inMaxKb"), document.getElementById("inDpi"), document.getElementById("inFormat")].forEach(el => {
+  el.oninput = () => { updateSpecDisplay(); updateCropperRatio(); };
+});
+
+document.getElementById("enableDop").onchange = function () {
+  document.getElementById("dopInputs").classList.toggle("hidden", !this.checked);
+  updateCropperRatio();
+};
+document.getElementById("enableFaceGuide").onchange = updateFaceGuideVisibility;
+document.getElementById("enableScan").onchange = function () {
+  document.getElementById("scanSliderWrap").classList.toggle("hidden", !this.checked);
+};
+document.getElementById("scanThreshold").oninput = function () {
+  document.getElementById("scanThresholdVal").textContent = this.value;
+};
+document.getElementById("toggleManualBtn").onclick = () => {
+  document.getElementById("manualBox").classList.toggle("hidden");
+};
+document.getElementById("dopDate").value = new Date().toISOString().split("T")[0];
+
+(function initUrlParam() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const paramExam = EXAMS.find(e => e.id === urlParams.get("exam"));
+  if (paramExam) { activeExam = paramExam; }
+})();
+
+function triggerFileSelect() {
+  document.getElementById("fileInput").value = "";
+  document.getElementById("fileInput").click();
+}
+document.getElementById("uploadTriggerBtn").onclick = triggerFileSelect;
+document.getElementById("changePhotoBtn").onclick = triggerFileSelect;
+document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
+
+function handleImageFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const tempImg = new Image();
+    tempImg.onload = () => {
+      origFileText = `${formatSize(file.size)} (${tempImg.naturalWidth} × ${tempImg.naturalHeight} px)`;
+      document.getElementById("origInfoBadge").textContent = origFileText;
+    };
+    tempImg.src = ev.target.result;
+
+    const cropImg = document.getElementById("cropImage");
+    cropImg.src = ev.target.result;
+    document.getElementById("uploadBox").classList.add("hidden");
+    document.getElementById("cropSection").classList.remove("hidden");
+    document.getElementById("resultArea").classList.add("hidden");
+    updateFaceGuideVisibility();
+
+    if (cropper) cropper.destroy();
+    const { w, h } = getTargetPixels();
+    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const drawH = useDop ? h - Math.round(h * 0.18) : h;
+
+    cropper = new Cropper(cropImg, {
+      aspectRatio: w / drawH,
+      viewMode: 1,
+      autoCropArea: 0.9
+    });
+    document.getElementById("cropSection").focus({ preventScroll: true });
+    document.getElementById("cropSection").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById("fileInput").onchange = (e) => handleImageFile(e.target.files[0]);
+
+const uploadBox = document.getElementById("uploadBox");
+["dragenter", "dragover"].forEach(evt => {
+  uploadBox.addEventListener(evt, (e) => {
+    e.preventDefault();
+    uploadBox.classList.add("border-blue-600", "bg-blue-100/50");
+  });
+});
+["dragleave", "drop"].forEach(evt => {
+  uploadBox.addEventListener(evt, (e) => {
+    e.preventDefault();
+    uploadBox.classList.remove("border-blue-600", "bg-blue-100/50");
+  });
+});
+uploadBox.addEventListener("drop", (e) => {
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) handleImageFile(e.dataTransfer.files[0]);
+});
+
+window.addEventListener("paste", (e) => {
+  if (document.getElementById("photoModeSection").classList.contains("hidden")) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].type.indexOf("image") !== -1) {
+      handleImageFile(items[i].getAsFile());
+      break;
+    }
+  }
+});
+
+document.getElementById("rotLeft").onclick = () => cropper && cropper.rotate(-90);
+document.getElementById("rotRight").onclick = () => cropper && cropper.rotate(90);
+document.getElementById("zoomIn").onclick = () => cropper && cropper.zoom(0.1);
+document.getElementById("zoomOut").onclick = () => cropper && cropper.zoom(-0.1);
+document.getElementById("resetCrop").onclick = () => cropper && cropper.reset();
+
+function setJpegDpi(uint8, dpi) {
+  if (uint8[0] === 0xFF && uint8[1] === 0xD8 && uint8[2] === 0xFF && uint8[3] === 0xE0) {
+    uint8[13] = 1;
+    uint8[14] = (dpi >> 8) & 0xFF;
+    uint8[15] = dpi & 0xFF;
+    uint8[16] = (dpi >> 8) & 0xFF;
+    uint8[17] = dpi & 0xFF;
+  }
+  return uint8;
+}
+
+function padJpegWithComSegment(uint8, minBytes) {
+  if (uint8.length >= minBytes) return uint8;
+  let remaining = minBytes - uint8.length;
+  const chunks = [uint8.slice(0, -2)];
+  while (remaining > 0) {
+    const segTotal = Math.min(Math.max(remaining, 4), 65535);
+    const segLen = segTotal - 2;
+    const seg = new Uint8Array(segTotal);
+    seg[0] = 0xFF; seg[1] = 0xFE;
+    seg[2] = (segLen >> 8) & 0xFF; seg[3] = segLen & 0xFF;
+    seg.fill(0x20, 4);
+    chunks.push(seg);
+    remaining -= segTotal;
+  }
+  chunks.push(new Uint8Array([0xFF, 0xD9]));
+  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+  const out = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.length; }
+  return out;
+}
+
+function formatDopDate(isoDate) {
+  if (!isoDate) return "";
+  const parts = isoDate.split("-");
+  return parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : isoDate;
+}
+
+document.getElementById("applyCropBtn").onclick = async () => {
+  if (!cropper) return;
+  showProcessing("Image process ho raha hai...");
+  try {
+    const { w, h, dpi } = getTargetPixels();
+    const minKb = parseInt(document.getElementById("inMinKb").value) || 5;
+    const maxKb = parseInt(document.getElementById("inMaxKb").value) || 50;
+    const mimeType = document.getElementById("inFormat").value;
+    const ext = mimeType === "image/png" ? "png" : "jpg";
+    const fmtLabel = ext.toUpperCase();
+
+    const outCanvas = document.getElementById("outCanvas");
+    outCanvas.width = w;
+    outCanvas.height = h;
+    const ctx = outCanvas.getContext("2d");
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, w, h);
+
+    const useDop = activeDoc === "photo" && document.getElementById("enableDop").checked;
+    const stripH = useDop ? Math.round(h * 0.18) : 0;
+    const drawH = h - stripH;
+
+    const croppedCanvas = cropper.getCroppedCanvas({ width: w, height: drawH, fillColor: "#FFFFFF" });
+    ctx.drawImage(croppedCanvas, 0, 0, w, drawH);
+
+    if (activeDoc !== "photo" && document.getElementById("enableScan").checked) {
+      const thresh = parseInt(document.getElementById("scanThreshold").value) || 165;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const val = gray > thresh ? 255 : Math.max(0, gray * 0.5);
+        d[i] = d[i + 1] = d[i + 2] = val;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    if (useDop) {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, drawH, w, stripH);
+      ctx.fillStyle = "#000000";
+      ctx.textAlign = "center";
+      const nameText = (document.getElementById("dopName").value || "YOUR NAME").toUpperCase();
+      const dateText = formatDopDate(document.getElementById("dopDate").value);
+      const fs = Math.max(10, Math.round(stripH * 0.34));
+      ctx.font = `bold ${fs}px Arial`;
+      ctx.fillText(nameText, w / 2, drawH + stripH * 0.44);
+      ctx.font = `${Math.max(9, fs - 1)}px Arial`;
+      ctx.fillText(dateText, w / 2, drawH + stripH * 0.86);
+    }
+
+    let finalBlob = null;
+    if (mimeType === "image/png") {
+      finalBlob = await new Promise(res => outCanvas.toBlob(res, "image/png"));
+    } else {
+      let low = 0.05, high = 0.98, bestBlob = null;
+      for (let i = 0; i < 12; i++) {
+        const mid = (low + high) / 2;
+        const b = await new Promise(res => outCanvas.toBlob(res, "image/jpeg", mid));
+        if (b.size / 1024 <= maxKb) { bestBlob = b; low = mid; } else { high = mid; }
+      }
+      if (!bestBlob) bestBlob = await new Promise(res => outCanvas.toBlob(res, "image/jpeg", 0.05));
+
+      let bytes = new Uint8Array(await bestBlob.arrayBuffer());
+      bytes = setJpegDpi(bytes, dpi);
+      if (bytes.length / 1024 < minKb) {
+        bytes = padJpegWithComSegment(bytes, Math.round((minKb + 0.5) * 1024));
+      }
+      finalBlob = new Blob([bytes], { type: "image/jpeg" });
+    }
+    if (finalBlobUrl) URL.revokeObjectURL(finalBlobUrl);
+    finalBlobUrl = URL.createObjectURL(finalBlob);
+
+    const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
+    readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
+    updateZipBar();
+
+    const finalKb = finalBlob.size / 1024;
+    const inRange = finalKb >= minKb && finalKb <= maxKb;
+
+    const resultArea = document.getElementById("resultArea");
+    const statusBadge = document.getElementById("statusBadge");
+    const sizeIcon = document.getElementById("sizeIcon");
+    const outSize = document.getElementById("outSize");
+    const sizeWarningMsg = document.getElementById("sizeWarningMsg");
+
+    if (inRange) {
+      resultArea.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5";
+      statusBadge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
+      statusBadge.textContent = "Form Upload Ready";
+      sizeIcon.textContent = "OK";
+      sizeIcon.className = "font-bold text-green-700";
+      outSize.className = "text-green-700 font-bold";
+      sizeWarningMsg.classList.add("hidden");
+    } else {
+      resultArea.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 space-y-3.5";
+      statusBadge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
+      statusBadge.textContent = "Size Range se Bahar Hai";
+      sizeIcon.textContent = "Check:";
+      sizeIcon.className = "font-bold text-amber-700";
+      outSize.className = "text-red-600 font-bold";
+      sizeWarningMsg.textContent = finalKb > maxKb
+        ? `Note: Image ${maxKb} KB se badi hai. Format JPG rakhein ya dimensions thoda kam karein.`
+        : `Note: Image ${minKb} KB se chhoti hai.`;
+      sizeWarningMsg.classList.remove("hidden");
+    }
+
+    document.getElementById("previewImg").src = finalBlobUrl;
+    document.getElementById("outOrigInfo").textContent = origFileText;
+    outSize.textContent = finalKb.toFixed(1) + " KB";
+    document.getElementById("outRangeNote").textContent = `(Target: ${minKb}–${maxKb} KB)`;
+    document.getElementById("outDim").textContent = `${w} × ${h} px`;
+    document.getElementById("outDpi").textContent = `${dpi} DPI`;
+    document.getElementById("outFmt").textContent = fmtLabel;
+    document.getElementById("dlFmtLabel").textContent = fmtLabel;
+
+    resultArea.classList.remove("hidden");
+    resultArea.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+
+    document.getElementById("downloadBtn").onclick = () => {
+      const cName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+      const finalName = cName ? `${cName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}_ExamFormKit.${ext}`;
+      const a = document.createElement("a");
+      a.href = finalBlobUrl;
+      a.download = finalName;
+      a.click();
+    };
+  } catch (err) {
+    console.error(err);
+    alert("Image processing mein koi error aaya. Kripya dobara koshish karein.");
+  } finally {
+    hideProcessing();
+  }
+};
+// ==================== MODE 2: IMAGE TO PDF LOGIC ====================
+let pdfImages = [];
+let finalPdfBlobUrl = null;
+const pdfFileInput = document.getElementById("pdfFileInput");
+const pdfTargetKbInput = document.getElementById("pdfTargetKb");
+
+document.getElementById("pdfUploadTriggerBtn").onclick = () => {
+  pdfFileInput.value = "";
+  pdfFileInput.click();
+};
+
+document.querySelectorAll(".pdf-kb-btn").forEach(btn => {
+  btn.onclick = () => {
+    pdfTargetKbInput.value = btn.dataset.pdfkb;
+    document.querySelectorAll(".pdf-kb-btn").forEach(b => {
+      b.className = b === btn
+        ? "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm"
+        : "pdf-kb-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100";
+    });
+  };
+});
+
+pdfFileInput.onchange = (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  files.forEach(file => {
+    if (!file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      pdfImages.push(ev.target.result);
+      renderPdfThumbs();
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value = "";
+};
+function renderPdfThumbs() {
+  const list = document.getElementById("pdfPreviewList");
+  const grid = document.getElementById("pdfThumbGrid");
+  document.getElementById("pdfPageCount").textContent = pdfImages.length;
+  if (pdfImages.length === 0) {
+    list.classList.add("hidden");
+    document.getElementById("pdfResultBox").classList.add("hidden");
+    return;
+  }
+  list.classList.remove("hidden");
+  grid.innerHTML = "";
+  pdfImages.forEach((src, idx) => {
+    const div = document.createElement("div");
+    div.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
+    div.innerHTML = `
+      <img src="${src}" class="w-full h-full object-cover" />
+      <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">P${idx + 1}</span>
+      <button type="button" data-idx="${idx}" class="rm-pdf-pg absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full">×</button>
+    `;
+    grid.appendChild(div);
+  });
+  grid.querySelectorAll(".rm-pdf-pg").forEach(b => {
+    b.onclick = () => {
+      pdfImages.splice(parseInt(b.dataset.idx), 1);
+      renderPdfThumbs();
+    };
+  });
+}
+
+document.getElementById("clearPdfBtn").onclick = () => {
+  pdfImages = [];
+  renderPdfThumbs();
+};
+
+async function loadImageObj(src) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.src = src;
+  });
+}
+document.getElementById("generatePdfBtn").onclick = async () => {
+  if (!pdfImages.length) return;
+  const btn = document.getElementById("generatePdfBtn");
+  btn.textContent = "Compressing PDF...";
+  btn.disabled = true;
+
+  const targetKb = parseInt(pdfTargetKbInput.value) || 100;
+  const { jsPDF } = window.jspdf;
+  const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
+
+  async function buildPdf(maxDim, quality) {
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    for (let i = 0; i < loadedImgs.length; i++) {
+      if (i > 0) doc.addPage();
+      const img = loadedImgs[i];
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", quality);
+      const pageW = 210, pageH = 297, margin = 8;
+      const availW = pageW - margin * 2, availH = pageH - margin * 2;
+      const ratio = Math.min(availW / canvas.width, availH / canvas.height);
+      const drawW = canvas.width * ratio, drawH = canvas.height * ratio;
+      const x = (pageW - drawW) / 2, y = (pageH - drawH) / 2;
+      doc.addImage(dataUrl, "JPEG", x, y, drawW, drawH, undefined, "FAST");
+    }
+    return doc.output("blob");
+  }
+
+  const attempts = [
+    [1400, 0.78], [1200, 0.65], [1000, 0.55],
+    [850, 0.45],  [720, 0.38],  [600, 0.30], [500, 0.22]
+  ];
+  let bestBlob = null;
+  for (const [dim, q] of attempts) {
+    const b = await buildPdf(dim, q);
+    bestBlob = b;
+    if (b.size / 1024 <= targetKb) break;
+  }
+
+  if (finalPdfBlobUrl) URL.revokeObjectURL(finalPdfBlobUrl);
+  finalPdfBlobUrl = URL.createObjectURL(bestBlob);
+
+  const finalKb = bestBlob.size / 1024;
+  const badge = document.getElementById("pdfStatusBadge");
+  const box = document.getElementById("pdfResultBox");
+  document.getElementById("pdfFinalSize").textContent = `${finalKb.toFixed(1)} KB (Target: ≤ ${targetKb} KB)`;
+
+  if (finalKb <= targetKb) {
+    box.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
+    badge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
+    badge.textContent = "PDF Ready for Upload";
+  } else {
+    box.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
+    badge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
+    badge.textContent = "Pages Zyada Hain (Max Compressed)";
+  }
+
+  box.classList.remove("hidden");
+  btn.textContent = "Compress & Create PDF";
+  btn.disabled = false;
+
+  document.getElementById("downloadPdfBtn").onclick = () => {
+    const name = document.getElementById("pdfFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+    const a = document.createElement("a");
+    a.href = finalPdfBlobUrl;
+    a.download = name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
+    a.click();
+  };
+};
+selectExam(activeExam ? activeExam.id : EXAMS[0].id);
+resetWorkspace();
+if (window.lucide) lucide.createIcons();
