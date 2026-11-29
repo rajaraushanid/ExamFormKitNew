@@ -959,9 +959,121 @@ document.getElementById("applyCropBtn").onclick = async () => {
 };
 // ==================== MODE 2: IMAGE TO PDF LOGIC ====================
 let pdfImages = [];
+let pdfImageNames = [];
 let finalPdfBlobUrl = null;
+let finalPdfZipBlobUrl = null;
+let finalPdfZipFilename = "";
+let pdfGeneratedBlobUrls = [];
+let pdfOutputMode = "merge";
 const pdfFileInput = document.getElementById("pdfFileInput");
 const pdfTargetKbInput = document.getElementById("pdfTargetKb");
+const pdfPreviewList = document.getElementById("pdfPreviewList");
+const pdfGenerateActions = pdfPreviewList?.lastElementChild ?? null;
+const pdfControls = pdfPreviewList?.previousElementSibling ?? null;
+const pdfUploadBox = pdfFileInput?.parentElement ?? null;
+const compactPdfPresetLabels = {
+  Caste_Certificate: "Caste 200KB",
+  Income_Certificate: "Income 200KB",
+  Domicile_Certificate: "Domicile 200KB",
+  Aadhaar_Card: "Aadhaar 100KB",
+  "10th_12th_Marksheet": "Marksheet 300KB"
+};
+const pdfPresetButtons = document.querySelectorAll(".pdf-preset-btn");
+
+pdfPresetButtons.forEach(button => {
+  const fullLabel = button.textContent.trim();
+  const compactLabel = compactPdfPresetLabels[button.dataset.pdfname];
+  if (!compactLabel) return;
+
+  const fullLabelElement = document.createElement("span");
+  fullLabelElement.className = "pdf-preset-label-full";
+  fullLabelElement.textContent = fullLabel;
+  fullLabelElement.setAttribute("aria-hidden", "true");
+
+  const compactLabelElement = document.createElement("span");
+  compactLabelElement.className = "pdf-preset-label-compact";
+  compactLabelElement.textContent = compactLabel;
+  compactLabelElement.setAttribute("aria-hidden", "true");
+
+  button.setAttribute("aria-label", fullLabel);
+  button.replaceChildren(fullLabelElement, compactLabelElement);
+});
+
+pdfPresetButtons[0]?.parentElement?.classList.add("pdf-preset-list");
+if (pdfGenerateActions && pdfControls) {
+  pdfGenerateActions.classList.add("pdf-generate-actions", "hidden");
+  pdfControls.after(pdfGenerateActions);
+}
+if (pdfUploadBox && pdfPreviewList) pdfUploadBox.after(pdfPreviewList);
+
+const pdfFileNameInput = document.getElementById("pdfFileName");
+const generatePdfBtn = document.getElementById("generatePdfBtn");
+const pdfResultBox = document.getElementById("pdfResultBox");
+const pdfResultSummary = pdfResultBox?.firstElementChild ?? null;
+const pdfMergedActions = document.getElementById("downloadPdfBtn")?.parentElement ?? null;
+const pdfOutputModeToggle = document.createElement("div");
+pdfOutputModeToggle.className = "pdf-output-toggle hidden";
+pdfOutputModeToggle.setAttribute("role", "group");
+pdfOutputModeToggle.setAttribute("aria-label", "PDF banane ka tareeka");
+const pdfOutputModeButtons = new Map();
+
+function updatePdfOutputModeButtons() {
+  pdfOutputModeButtons.forEach((button, mode) => {
+    button.setAttribute("aria-pressed", String(mode === pdfOutputMode));
+  });
+}
+
+function setPdfOutputMode(mode) {
+  pdfOutputMode = mode;
+  updatePdfOutputModeButtons();
+  pdfResultBox.classList.add("hidden");
+}
+
+[
+  { mode: "merge", label: "Ek hi PDF banayein" },
+  { mode: "separate", label: "Har photo ka alag PDF" }
+].forEach(({ mode, label }) => {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "pdf-output-mode-btn";
+  button.dataset.pdfmode = mode;
+  button.textContent = label;
+  button.setAttribute("aria-pressed", String(mode === pdfOutputMode));
+  button.addEventListener("click", () => setPdfOutputMode(mode));
+  pdfOutputModeButtons.set(mode, button);
+  pdfOutputModeToggle.appendChild(button);
+});
+
+const pdfBatchResults = document.createElement("div");
+pdfBatchResults.className = "pdf-batch-results hidden";
+pdfBatchResults.setAttribute("aria-live", "polite");
+const pdfBatchHelp = document.createElement("p");
+pdfBatchHelp.className = "pdf-batch-help";
+pdfBatchHelp.textContent = "Har PDF ka size alag se selected target ke hisaab se compress hua hai.";
+const pdfBatchZipButton = document.createElement("button");
+pdfBatchZipButton.type = "button";
+pdfBatchZipButton.className = "pdf-batch-download-btn";
+pdfBatchZipButton.textContent = "Sabhi PDFs Download karein (.ZIP)";
+const pdfBatchFiles = document.createElement("ul");
+pdfBatchFiles.className = "pdf-batch-files";
+pdfBatchResults.append(pdfBatchHelp, pdfBatchZipButton, pdfBatchFiles);
+pdfResultSummary?.appendChild(pdfBatchResults);
+
+pdfBatchZipButton.addEventListener("click", () => {
+  if (finalPdfZipBlobUrl) downloadPdfFile(finalPdfZipBlobUrl, finalPdfZipFilename);
+});
+
+if (pdfGenerateActions && pdfFileNameInput && generatePdfBtn) {
+  const pdfFileNameField = document.createElement("div");
+  pdfFileNameField.className = "pdf-file-name-field";
+  pdfFileNameField.appendChild(pdfFileNameInput);
+  const pdfGenerateControls = document.createElement("div");
+  pdfGenerateControls.className = "pdf-generate-controls";
+  pdfGenerateControls.append(pdfOutputModeToggle, generatePdfBtn);
+  pdfGenerateActions.classList.remove("grid", "grid-cols-1", "sm:grid-cols-2", "gap-2.5", "pt-1");
+  pdfGenerateActions.classList.add("pdf-generate-layout");
+  pdfGenerateActions.replaceChildren(pdfFileNameField, pdfGenerateControls);
+}
 
 document.getElementById("pdfUploadTriggerBtn").onclick = () => {
   pdfFileInput.value = "";
@@ -993,6 +1105,7 @@ async function addPdfImages(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) return;
 
+  pdfResultBox.classList.add("hidden");
   const errors = [];
   const supportedFiles = files.filter(isSupportedImageFile);
   const rejectedCount = files.length - supportedFiles.length;
@@ -1000,7 +1113,7 @@ async function addPdfImages(fileList) {
 
   const convertedFiles = await Promise.all(supportedFiles.map(async (file) => {
     try {
-      return await prepareImageFile(file);
+      return { file: await prepareImageFile(file), name: file.name || "" };
     } catch (error) {
       console.error("PDF image conversion failed:", error);
       errors.push(`${file.name || "Ek HEIC/HEIF file"} convert nahi ho paayi.`);
@@ -1008,7 +1121,7 @@ async function addPdfImages(fileList) {
     }
   }));
   const readableFiles = convertedFiles.filter(Boolean);
-  const loadedImages = await Promise.all(readableFiles.map(file => new Promise(resolve => {
+  const loadedImages = await Promise.all(readableFiles.map(({ file }) => new Promise(resolve => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => resolve(null);
@@ -1021,7 +1134,13 @@ async function addPdfImages(fileList) {
 
   setFileMessage("pdfUploadError", errors.join(" "));
   pdfImages.push(...readableImages);
+  pdfImageNames.push(...readableFiles.flatMap((entry, index) => loadedImages[index] ? [entry.name] : []));
   renderPdfThumbs();
+  if (readableImages.length) {
+    requestAnimationFrame(() => {
+      pdfPreviewList.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" });
+    });
+  }
 }
 
 pdfFileInput?.addEventListener("change", async (event) => {
@@ -1029,16 +1148,59 @@ pdfFileInput?.addEventListener("change", async (event) => {
   event.target.value = "";
 });
 
+function clearPdfGeneratedFiles() {
+  if (finalPdfBlobUrl) URL.revokeObjectURL(finalPdfBlobUrl);
+  finalPdfBlobUrl = null;
+  pdfGeneratedBlobUrls.forEach(url => URL.revokeObjectURL(url));
+  pdfGeneratedBlobUrls = [];
+  finalPdfZipBlobUrl = null;
+  finalPdfZipFilename = "";
+}
+
+function downloadPdfFile(url, filename) {
+  if (!url || !filename) return;
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+}
+
+function getUniquePdfFilename(sourceName, index, usedNames) {
+  const baseName = String(sourceName || "")
+    .replace(/\.[^.]*$/, "")
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase() || `document_${index + 1}`;
+  let filename = `${baseName}.pdf`;
+  let suffix = 2;
+  while (usedNames.has(filename.toLowerCase())) {
+    filename = `${baseName}_${suffix}.pdf`;
+    suffix += 1;
+  }
+  usedNames.add(filename.toLowerCase());
+  return filename;
+}
+
 function renderPdfThumbs() {
   const list = document.getElementById("pdfPreviewList");
   const grid = document.getElementById("pdfThumbGrid");
   document.getElementById("pdfPageCount").textContent = pdfImages.length;
   if (pdfImages.length === 0) {
     list.classList.add("hidden");
-    document.getElementById("pdfResultBox").classList.add("hidden");
+    pdfGenerateActions?.classList.add("hidden");
+    pdfOutputModeToggle.classList.add("hidden");
+    pdfOutputMode = "merge";
+    updatePdfOutputModeButtons();
+    clearPdfGeneratedFiles();
+    pdfResultBox.classList.add("hidden");
     return;
   }
   list.classList.remove("hidden");
+  pdfGenerateActions?.classList.remove("hidden");
+  pdfOutputModeToggle.classList.toggle("hidden", pdfImages.length < 2);
+  if (pdfImages.length < 2) pdfOutputMode = "merge";
+  updatePdfOutputModeButtons();
   grid.replaceChildren();
   pdfImages.forEach((src, idx) => {
     const card = document.createElement("article");
@@ -1060,6 +1222,8 @@ function renderPdfThumbs() {
     moveEarlier.onclick = () => {
       const [page] = pdfImages.splice(idx, 1);
       pdfImages.splice(idx - 1, 0, page);
+      const [name] = pdfImageNames.splice(idx, 1);
+      pdfImageNames.splice(idx - 1, 0, name);
       renderPdfThumbs();
     };
     const moveLater = document.createElement("button");
@@ -1070,6 +1234,8 @@ function renderPdfThumbs() {
     moveLater.onclick = () => {
       const [page] = pdfImages.splice(idx, 1);
       pdfImages.splice(idx + 1, 0, page);
+      const [name] = pdfImageNames.splice(idx, 1);
+      pdfImageNames.splice(idx + 1, 0, name);
       renderPdfThumbs();
     };
     const remove = document.createElement("button");
@@ -1078,6 +1244,7 @@ function renderPdfThumbs() {
     remove.setAttribute("aria-label", `Page ${idx + 1} hataayein`);
     remove.onclick = () => {
       pdfImages.splice(idx, 1);
+      pdfImageNames.splice(idx, 1);
       renderPdfThumbs();
     };
     actions.append(moveEarlier, moveLater, remove);
@@ -1088,6 +1255,7 @@ function renderPdfThumbs() {
 
 document.getElementById("clearPdfBtn").onclick = () => {
   pdfImages = [];
+  pdfImageNames = [];
   renderPdfThumbs();
 };
 
@@ -1095,100 +1263,174 @@ async function loadImageObj(src) {
   return new Promise(res => {
     const img = new Image();
     img.onload = () => res(img);
+    img.onerror = () => res(null);
     img.src = src;
   });
 }
-document.getElementById("generatePdfBtn").onclick = async () => {
+generatePdfBtn.onclick = async () => {
   if (!pdfImages.length) return;
-  const btn = document.getElementById("generatePdfBtn");
-  btn.textContent = "PDF compress ho raha hai...";
+  const btn = generatePdfBtn;
   btn.disabled = true;
+  btn.textContent = "PDF compress ho raha hai...";
 
   const requestedTargetKb = parseInt(pdfTargetKbInput.value, 10) || 100;
   const targetKb = Math.min(2000, Math.max(20, requestedTargetKb));
   pdfTargetKbInput.value = targetKb;
-  const { jsPDF } = window.jspdf;
-  const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
-
-  async function buildPdf(maxDim, quality) {
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    for (let i = 0; i < loadedImgs.length; i++) {
-      if (i > 0) doc.addPage();
-      const img = loadedImgs[i];
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-      canvas.width = Math.round(img.naturalWidth * scale);
-      canvas.height = Math.round(img.naturalHeight * scale);
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-      const dataUrl = canvas.toDataURL("image/jpeg", quality);
-      const pageW = 210, pageH = 297, margin = 8;
-      const availW = pageW - margin * 2, availH = pageH - margin * 2;
-      const ratio = Math.min(availW / canvas.width, availH / canvas.height);
-      const drawW = canvas.width * ratio, drawH = canvas.height * ratio;
-      const x = (pageW - drawW) / 2, y = (pageH - drawH) / 2;
-      doc.addImage(dataUrl, "JPEG", x, y, drawW, drawH, undefined, "FAST");
-    }
-    return doc.output("blob");
-  }
-
-  const attempts = [
-    [1400, 0.78], [1200, 0.65], [1000, 0.55],
-    [850, 0.45],  [720, 0.38],  [600, 0.30], [500, 0.22]
-  ];
-  let bestBlob = null;
-  for (const [dim, q] of attempts) {
-    const b = await buildPdf(dim, q);
-    bestBlob = b;
-    if (b.size / 1024 <= targetKb) break;
-  }
-
-  if (finalPdfBlobUrl) URL.revokeObjectURL(finalPdfBlobUrl);
-  finalPdfBlobUrl = URL.createObjectURL(bestBlob);
-
-  const finalKb = bestBlob.size / 1024;
   const badge = document.getElementById("pdfStatusBadge");
-  const box = document.getElementById("pdfResultBox");
-  document.getElementById("pdfFinalSize").textContent = `${finalKb.toFixed(1)} KB (Target: ≤ ${targetKb} KB)`;
-  const pdfSizeWarningMsg = document.getElementById("pdfSizeWarningMsg");
-  pdfSizeWarningMsg.textContent = finalKb <= targetKb
-    ? ""
-    : targetKb < 100
-      ? `Target size bahut kam hai (Current: ${finalKb.toFixed(1)} KB). Tip: Zyada pages ke liye 100 KB ya 200 KB target chunein.`
-      : `PDF target size meet nahi hua (Current: ${finalKb.toFixed(1)} KB). Pages kam karein ya target size badhayein.`;
-  pdfSizeWarningMsg.classList.toggle("hidden", finalKb <= targetKb);
+  const finalSize = document.getElementById("pdfFinalSize");
+  const warning = document.getElementById("pdfSizeWarningMsg");
+  const downloadButton = document.getElementById("downloadPdfBtn");
+  const shareButton = document.getElementById("sharePdfBtn");
 
-  if (finalKb <= targetKb) {
-    box.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
-    badge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-      badge.textContent = "PDF target size meet ho gaya";
+  clearPdfGeneratedFiles();
+  pdfBatchFiles.replaceChildren();
+  pdfBatchResults.classList.add("hidden");
+  pdfMergedActions?.classList.remove("hidden");
+  shareButton?.classList.add("hidden");
+  pdfResultBox.classList.add("hidden");
+
+  try {
+    if (!window.jspdf?.jsPDF) throw new Error("jsPDF load nahi hua.");
+    if (pdfOutputMode === "separate" && typeof window.JSZip !== "function") {
+      throw new Error("JSZip load nahi hua.");
+    }
+
+    const { jsPDF } = window.jspdf;
+    const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
+    if (loadedImgs.some(image => !image)) throw new Error("Kuch images load nahi ho sakin.");
+
+    async function buildPdf(images, maxDim, quality) {
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas start nahi ho paaya.");
+
+      for (let i = 0; i < images.length; i++) {
+        if (i > 0) doc.addPage();
+        const img = images[i];
+        const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.round(img.naturalWidth * scale);
+        canvas.height = Math.round(img.naturalHeight * scale);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", quality);
+        const pageW = 210, pageH = 297, margin = 8;
+        const availW = pageW - margin * 2, availH = pageH - margin * 2;
+        const ratio = Math.min(availW / canvas.width, availH / canvas.height);
+        const drawW = canvas.width * ratio, drawH = canvas.height * ratio;
+        const x = (pageW - drawW) / 2, y = (pageH - drawH) / 2;
+        doc.addImage(dataUrl, "JPEG", x, y, drawW, drawH, undefined, "FAST");
+      }
+      return doc.output("blob");
+    }
+
+    const attempts = [
+      [1400, 0.78], [1200, 0.65], [1000, 0.55],
+      [850, 0.45], [720, 0.38], [600, 0.30], [500, 0.22]
+    ];
+    async function compressToTarget(images, onAttempt) {
+      let bestBlob = null;
+      for (const [dimension, quality] of attempts) {
+        bestBlob = await buildPdf(images, dimension, quality);
+        if (onAttempt) onAttempt(bestBlob);
+        if (bestBlob.size / 1024 <= targetKb) break;
+      }
+      return bestBlob;
+    }
+
+    const setResultStatus = (isWithinTarget, successText, warningText) => {
+      pdfResultBox.className = isWithinTarget
+        ? "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3"
+        : "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
+      badge.className = isWithinTarget
+        ? "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full"
+        : "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
+      badge.textContent = isWithinTarget ? successText : "Target size meet nahi hua";
+      warning.textContent = warningText;
+      warning.classList.toggle("hidden", !warningText);
+    };
+
+    if (pdfOutputMode === "separate") {
+      const zip = new window.JSZip();
+      const usedNames = new Set();
+      const generatedFiles = [];
+
+      for (let index = 0; index < loadedImgs.length; index++) {
+        btn.textContent = `Photo ${index + 1}/${loadedImgs.length} compress ho rahi hai...`;
+        const blob = await compressToTarget([loadedImgs[index]]);
+        const filename = getUniquePdfFilename(pdfImageNames[index], index, usedNames);
+        generatedFiles.push({ blob, filename });
+        zip.file(filename, blob, { compression: "STORE" });
+      }
+
+      btn.textContent = "ZIP file taiyar ho rahi hai...";
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const cleanBundleName = (pdfFileNameInput.value || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+      finalPdfZipFilename = cleanBundleName
+        ? `${cleanBundleName}_PDFs.zip`
+        : `Documents_${targetKb}KB_ExamFormKit.zip`;
+      finalPdfZipBlobUrl = URL.createObjectURL(zipBlob);
+      pdfGeneratedBlobUrls.push(finalPdfZipBlobUrl);
+
+      const oversizedFiles = generatedFiles.filter(file => file.blob.size / 1024 > targetKb);
+      generatedFiles.forEach(({ blob, filename }, index) => {
+        const row = document.createElement("li");
+        row.className = "pdf-batch-file";
+        const label = document.createElement("span");
+        label.className = "pdf-batch-file-name";
+        label.textContent = `Page ${index + 1} — ${(blob.size / 1024).toFixed(1)} KB`;
+        const link = document.createElement("a");
+        link.className = "pdf-batch-file-download";
+        link.href = URL.createObjectURL(blob);
+        pdfGeneratedBlobUrls.push(link.href);
+        link.download = filename;
+        link.textContent = "Download";
+        row.append(label, link);
+        pdfBatchFiles.appendChild(row);
+      });
+
+      const isWithinTarget = oversizedFiles.length === 0;
+      finalSize.textContent = `${generatedFiles.length} alag PDFs taiyar · har PDF target ≤ ${targetKb} KB`;
+      const warningText = isWithinTarget
+        ? ""
+        : `${oversizedFiles.length} PDF(s) target se badi rahi. Har file ka final size neeche diya hai.`;
+      setResultStatus(isWithinTarget, "Sabhi PDFs target ke andar hain", warningText);
+      pdfBatchResults.classList.remove("hidden");
+      pdfMergedActions?.classList.add("hidden");
     } else {
-    box.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
-    badge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-      badge.textContent = "Target size meet nahi hua";
+      const bestBlob = await compressToTarget(loadedImgs);
+      finalPdfBlobUrl = URL.createObjectURL(bestBlob);
+      const finalKb = bestBlob.size / 1024;
+      const isWithinTarget = finalKb <= targetKb;
+      finalSize.textContent = `${finalKb.toFixed(1)} KB (Target: ≤ ${targetKb} KB)`;
+      const warningText = isWithinTarget
+        ? ""
+        : targetKb < 100
+          ? `Target size bahut kam hai (Current: ${finalKb.toFixed(1)} KB). Zyada pages ke liye 100 KB ya 200 KB target chunein.`
+          : `PDF target size meet nahi hua (Current: ${finalKb.toFixed(1)} KB). Pages kam karein ya target size badhayein.`;
+      setResultStatus(isWithinTarget, "PDF target size meet ho gaya", warningText);
+
+      downloadButton.onclick = () => downloadPdfFile(finalPdfBlobUrl, getPdfFilename(targetKb));
+      configureFileShare("sharePdfBtn", () => bestBlob, () => getPdfFilename(targetKb));
+    }
+
+    pdfResultBox.classList.remove("hidden");
+    requestAnimationFrame(() => pdfResultBox.scrollIntoView({ behavior: scrollBehavior(), block: "nearest" }));
+  } catch (error) {
+    console.error("PDF generation failed:", error);
+    setFileMessage("pdfUploadError", "PDF nahi ban paayi. Dobara koshish karein ya image ka format check karein.");
+  } finally {
+    btn.textContent = "Compress karein aur PDF banayein";
+    btn.disabled = false;
   }
-
-  box.classList.remove("hidden");
-  btn.textContent = "Compress karein aur PDF banayein";
-  btn.disabled = false;
-
-  const getPdfFilename = () => {
-    const name = document.getElementById("pdfFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-    return name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
-  };
-  document.getElementById("downloadPdfBtn").onclick = () => {
-    const a = document.createElement("a");
-    a.href = finalPdfBlobUrl;
-    a.download = getPdfFilename();
-    a.click();
-  };
-  configureFileShare("sharePdfBtn", () => bestBlob, getPdfFilename);
-
 };
+
+function getPdfFilename(targetKb) {
+  const name = pdfFileNameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+  return name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
+}
 selectExam(activeExam ? activeExam.id : EXAMS[0].id);
 resetWorkspace();
 if (window.lucide) lucide.createIcons();
