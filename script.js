@@ -446,7 +446,7 @@ document.querySelectorAll(".doc-tab").forEach(btn => {
   };
 });
 
-document.getElementById("inUnit").onchange = function () {
+document.getElementById("inUnit")?.addEventListener("change", function () {
   const dpi = parseInt(document.getElementById("inDpi").value) || 200;
   const pxW = toPixels(document.getElementById("inW").value, currentUnit, dpi);
   const pxH = toPixels(document.getElementById("inH").value, currentUnit, dpi);
@@ -455,24 +455,24 @@ document.getElementById("inUnit").onchange = function () {
   document.getElementById("inW").value = fromPixels(pxW, currentUnit, dpi);
   document.getElementById("inH").value = fromPixels(pxH, currentUnit, dpi);
   updateSpecDisplay();
-};
+});
 
 [document.getElementById("inW"), document.getElementById("inH"), document.getElementById("inMinKb"), document.getElementById("inMaxKb"), document.getElementById("inDpi"), document.getElementById("inFormat")].forEach(el => {
   el.oninput = () => { updateSpecDisplay(); updateCropperRatio(); };
 });
 
-document.getElementById("enableDop").onchange = function () {
+document.getElementById("enableDop")?.addEventListener("change", function () {
   document.getElementById("dopInputs").classList.toggle("hidden", !this.checked);
   updateCropperRatio();
-};
-document.getElementById("dopName").addEventListener("input", updateCropperRatio);
+});
+document.getElementById("dopName")?.addEventListener("input", updateCropperRatio);
 ["dopDate", "includeDopDate"].forEach(id => {
-  document.getElementById(id).addEventListener("change", updateCropperRatio);
+  document.getElementById(id)?.addEventListener("change", updateCropperRatio);
 });
 
-document.getElementById("enableScan").onchange = function () {
+document.getElementById("enableScan")?.addEventListener("change", function () {
   document.getElementById("scanSliderWrap").classList.toggle("hidden", !this.checked);
-};
+});
 document.getElementById("scanThreshold").oninput = function () {
   document.getElementById("scanThresholdVal").textContent = this.value;
 };
@@ -920,10 +920,10 @@ async function addPdfImages(fileList) {
   renderPdfThumbs();
 }
 
-pdfFileInput.onchange = async (event) => {
+pdfFileInput?.addEventListener("change", async (event) => {
   await addPdfImages(event.target.files);
   event.target.value = "";
-};
+});
 
 function renderPdfThumbs() {
   const list = document.getElementById("pdfPreviewList");
