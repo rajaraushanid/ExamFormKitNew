@@ -12,9 +12,9 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BPSC Photo & Signature Resizer Online (20KB-50KB) | ExamFormKit</title>
+  <title>BPSC Photo & Signature Resizer | ExamFormKit</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>" />
-  <meta name="description" content="Resize BPSC CCE, TRE and AE photos to 250 × 250 px and signatures to 220 × 100 px with exam-specific KB limits using ExamFormKit." />
+  <meta name="description" content="Crop, resize and check BPSC CCE, TRE and AE photos and signatures with a browser-based preset. Compare values with the latest official notice before submission." />
   <link rel="canonical" href="https://examformkit.vercel.app/bpsc-photo-resizer.html" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -36,7 +36,7 @@
           EK
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</h1>
+          <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</span>
           <p class="text-slate-500 text-[11px] hidden sm:block">Bihar & Central Govt Exam Document Utility</p>
         </div>
       </a>
@@ -61,11 +61,11 @@
   <!-- Main Mode Switcher -->
   <div class="max-w-4xl w-full mx-auto px-3 pt-3">
     <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl shadow-sm border border-slate-200">
-      <button id="modePhotoBtn" type="button" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5">
+      <button id="modePhotoBtn" type="button" aria-pressed="true" aria-controls="photoModeSection" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5">
         <i data-lucide="image" class="w-4 h-4"></i>
         <span>Photo & Sign</span>
       </button>
-      <button id="modePdfBtn" type="button" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5">
+      <button id="modePdfBtn" type="button" aria-pressed="false" aria-controls="pdfModeSection" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5">
         <i data-lucide="file-text" class="w-4 h-4"></i>
         <span>Image to PDF</span>
       </button>
@@ -122,7 +122,8 @@
 
       <!-- UPLOAD BOX -->
       <div id="uploadBox" class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
-        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+        <p id="imageUploadError" class="hidden mb-2 text-xs font-semibold text-red-700" role="alert"></p>
         <button id="uploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="upload" class="w-4 h-4"></i>
@@ -255,17 +256,17 @@
         </div>
 
         <button id="applyCropBtn" type="button" class="w-full min-h-[46px] py-3 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition">
-          Resize & Add to Form Kit
+          Resize & Check Size
         </button>
       </div>
 
       <!-- Final Result -->
-      <div id="resultArea" class="hidden border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5">
+      <div id="resultArea" class="hidden border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5" aria-live="polite">
         <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex flex-col sm:flex-row items-center gap-3.5 text-center sm:text-left">
             <img id="previewImg" class="max-h-32 max-w-[140px] rounded-xl border-2 border-white bg-white shadow" alt="Final Output" />
             <div class="space-y-1">
-              <span id="statusBadge" class="inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full">Form Upload Ready</span>
+              <span id="statusBadge" class="inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full">Technical checks passed</span>
               <ul class="text-xs text-slate-700 space-y-0.5 font-medium">
                 <li><b>Original:</b> <span id="outOrigInfo" class="text-slate-600">-</span></li>
                 <li><span id="sizeIcon" class="font-bold text-green-700">OK</span> <b>New Size:</b> <span id="outSize" class="text-green-700 font-bold">-</span> <span id="outRangeNote" class="text-slate-500 text-[11px]"></span></li>
@@ -296,8 +297,9 @@
     <!-- Ready Form Kit ZIP Bar -->
     <section id="zipKitBar" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
-        <div class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Ready Form Kit (<span id="zipCount">0</span> Files)</div>
-        <div id="zipItemTags" class="flex flex-wrap gap-1.5"></div>
+        <div class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Your prepared files (<span id="zipCount">0</span>)</div>
+        <p class="text-[11px] text-indigo-800">Only files inside the selected KB range are included. Add the documents your form asks for.</p>
+        <div id="zipItemTags" class="flex flex-wrap gap-1.5" aria-live="polite"></div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="clearKitBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-red-600 px-2.5 py-2">Clear</button>
@@ -310,7 +312,7 @@
   </main>
 
   <!-- ==================== MODE 2: IMAGE TO PDF (100/200/300 KB) ==================== -->
-  <main id="pdfModeSection" class="hidden max-w-4xl w-full mx-auto px-3 py-3 space-y-4 flex-1">
+  <section id="pdfModeSection" aria-label="Image to PDF tool" class="hidden max-w-4xl w-full mx-auto px-3 py-3 space-y-4 flex-1">
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-4">
       <div>
         <h2 class="text-base sm:text-xl font-bold text-slate-900">Document Image to PDF</h2>
@@ -319,13 +321,14 @@
 
       <!-- Upload Multiple Images for PDF -->
       <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
-        <input id="pdfFileInput" type="file" accept="image/*" multiple class="hidden" />
+        <input id="pdfFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="hidden" />
         <button id="pdfUploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="file-plus" class="w-4 h-4"></i>
           <span>Document Photos Upload Karein (1 ya Zyada)</span>
         </button>
-        <p class="text-[11px] text-slate-500 mt-2">Saare pages ek hi A4 PDF mein merge aur compress ho jayenge</p>
+        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG ya WebP pages upload karein. Preview mein order badlein; files device par process hoti hain.</p>
+        <p id="pdfUploadError" class="hidden mt-2 text-xs font-semibold text-red-700" role="alert"></p>
       </div>
 
       <!-- Document presets and target PDF size -->
@@ -359,7 +362,7 @@
       <!-- Selected Pages Preview -->
       <div id="pdfPreviewList" class="hidden space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-700">Selected Pages (<span id="pdfPageCount">0</span>)</span>
+          <span class="text-xs font-bold text-slate-700">Selected Pages (<span id="pdfPageCount" aria-live="polite">0</span>)</span>
           <button id="clearPdfBtn" type="button" class="text-xs font-semibold text-red-600 hover:underline">Clear All</button>
         </div>
         <div id="pdfThumbGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
@@ -383,18 +386,18 @@
         </button>
       </div>
     </section>
-  </main>
+  </section>
 
   <section class="max-w-4xl w-full mx-auto px-3 mt-4" aria-labelledby="examSpecificationsTitle">
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-      <h2 id="examSpecificationsTitle" class="text-sm font-bold text-slate-900 mb-2">BPSC Photo & Signature Specifications</h2>
+      <h1 id="examSpecificationsTitle" class="text-sm font-bold text-slate-900 mb-2">BPSC Photo & Signature Specifications</h1>
       <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700">
         <li><b>Photo:</b> 250 × 250 px, 20–50 KB, JPG</li>
         <li><b>Signature:</b> 220 × 100 px, 10–20 KB, English or Hindi</li>
         <li><b>Resolution:</b> 200 DPI</li>
         <li><b>Quick tip:</b> Use a clear, recent photo with a plain background and keep the signature within the crop area.</li>
       </ul>
-      <p class="mt-2 text-[11px] text-slate-500">Preset values are a guide; confirm the latest BPSC notification before submitting your form.</p>
+      <p class="mt-2 text-[11px] text-slate-500">Preset values are a starting point, not an official specification. Check the <a href="https://bpsc.bihar.gov.in/" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-700 underline">BPSC official site</a> for the current notification before submitting.</p>
     </div>
   </section>
 

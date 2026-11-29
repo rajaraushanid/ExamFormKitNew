@@ -96,6 +96,28 @@ const EXAMS = [
   { id: "parivahan", name: "Driving Licence (Parivahan / Sarathi)", tags: "dl driving licence sarathi parivahan passport", photo: { w: 200, h: 230, minKb: 10, maxKb: 20, dpi: 200 }, enSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 }, hiSign: { w: 200, h: 60, minKb: 10, maxKb: 20, dpi: 200 } }
 ];
 
+const EXAM_OFFICIAL_SOURCES = {
+  bpsc: { label: "BPSC", url: "https://bpsc.bihar.gov.in/" },
+  bssc: { label: "BSSC", url: "https://bssc.bihar.gov.in/" },
+  csbc: { label: "CSBC", url: "https://csbc.bihar.gov.in/" },
+  bpssc: { label: "BPSSC", url: "https://bpssc.bihar.gov.in/" },
+  ssc: { label: "SSC", url: "https://ssc.gov.in/" },
+  rrb: { label: "RRB Patna", url: "https://rrb.indianrailways.gov.in/patna" }
+};
+
+function updatePresetSource() {
+  const link = document.getElementById("presetSourceLink");
+  if (!link || !activeExam) return;
+  const source = EXAM_OFFICIAL_SOURCES[activeExam.id];
+  if (!source) {
+    link.classList.add("hidden");
+    return;
+  }
+  link.href = source.url;
+  link.textContent = `Official ${source.label} site ↗`;
+  link.classList.remove("hidden");
+}
+
 function renderExamList(filter = "") {
   const q = filter.trim().toLowerCase();
   const examGrid = document.getElementById("examGrid");
@@ -127,6 +149,7 @@ function selectExam(id) {
     document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
   }
   document.getElementById("activeExamTitle").textContent = activeExam.name;
+  updatePresetSource();
   loadPresetToInputs();
   renderExamList(document.getElementById("examSearch").value);
 }
@@ -225,6 +248,17 @@ document.getElementById("toggleExamDrawer").onclick = () => {
   if (!isHidden) document.getElementById("examSearch").focus();
 };
 
+document.getElementById("examSearch").addEventListener("input", (event) => {
+  renderExamList(event.currentTarget.value);
+});
+
+document.getElementById("heroChooseExamBtn")?.addEventListener("click", () => {
+  const drawer = document.getElementById("examDrawer");
+  if (drawer.classList.contains("hidden")) document.getElementById("toggleExamDrawer").click();
+  document.getElementById("activeExamTitle").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  document.getElementById("examSearch").focus({ preventScroll: true });
+});
+
 const modePhotoBtn = document.getElementById("modePhotoBtn");
 const modePdfBtn = document.getElementById("modePdfBtn");
 const photoModeSection = document.getElementById("photoModeSection");
@@ -233,15 +267,24 @@ const pdfModeSection = document.getElementById("pdfModeSection");
 modePhotoBtn.onclick = () => {
   photoModeSection.classList.remove("hidden");
   pdfModeSection.classList.add("hidden");
+  modePhotoBtn.setAttribute("aria-pressed", "true");
+  modePdfBtn.setAttribute("aria-pressed", "false");
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
 };
 modePdfBtn.onclick = () => {
   pdfModeSection.classList.remove("hidden");
   photoModeSection.classList.add("hidden");
+  modePdfBtn.setAttribute("aria-pressed", "true");
+  modePhotoBtn.setAttribute("aria-pressed", "false");
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
 };
+
+document.getElementById("heroPdfBtn")?.addEventListener("click", () => {
+  modePdfBtn.click();
+  pdfModeSection.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+});
 
 document.querySelectorAll(".doc-tab").forEach(btn => {
   btn.onclick = () => {
@@ -303,13 +346,31 @@ function triggerFileSelect() {
   document.getElementById("fileInput").value = "";
   document.getElementById("fileInput").click();
 }
+
+function isSupportedImageFile(file) {
+  return Boolean(file && ["image/jpeg", "image/png", "image/webp"].includes(file.type));
+}
+
+function setFileMessage(id, message) {
+  const messageEl = document.getElementById(id);
+  if (!messageEl) return;
+  messageEl.textContent = message;
+  messageEl.classList.toggle("hidden", !message);
+}
+
 document.getElementById("uploadTriggerBtn").onclick = triggerFileSelect;
 document.getElementById("changePhotoBtn").onclick = triggerFileSelect;
 document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
 
 function handleImageFile(file) {
-  if (!file || !file.type.startsWith("image/")) return;
+  if (!file) return;
+  if (!isSupportedImageFile(file)) {
+    setFileMessage("imageUploadError", "Sirf JPG, PNG ya WebP image select karein.");
+    return;
+  }
+  setFileMessage("imageUploadError", "");
   const reader = new FileReader();
+  reader.onerror = () => setFileMessage("imageUploadError", "Image read nahi ho saki. Doosri file try karein.");
   reader.onload = (ev) => {
     const tempImg = new Image();
     tempImg.onload = () => {
@@ -319,6 +380,7 @@ function handleImageFile(file) {
     tempImg.src = ev.target.result;
 
     const cropImg = document.getElementById("cropImage");
+    cropImg.onerror = () => setFileMessage("imageUploadError", "Image open nahi ho saki. JPG, PNG ya WebP file dobara try karein.");
     cropImg.src = ev.target.result;
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
@@ -522,13 +584,16 @@ document.getElementById("applyCropBtn").onclick = async () => {
     if (finalBlobUrl) URL.revokeObjectURL(finalBlobUrl);
     finalBlobUrl = URL.createObjectURL(finalBlob);
 
-    const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
-    readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
-    updateZipBar();
-
     const finalKb = finalBlob.size / 1024;
     const inRange = finalKb >= minKb && finalKb <= maxKb;
+    const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
+    if (inRange) {
+      readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
+    } else {
+      delete readyKit[activeDoc];
+    }
+    updateZipBar();
 
     const resultArea = document.getElementById("resultArea");
     const statusBadge = document.getElementById("statusBadge");
@@ -539,7 +604,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
     if (inRange) {
       resultArea.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5";
       statusBadge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-      statusBadge.textContent = "Form Upload Ready";
+      statusBadge.textContent = "Technical checks passed";
       sizeIcon.textContent = "OK";
       sizeIcon.className = "font-bold text-green-700";
       outSize.className = "text-green-700 font-bold";
@@ -616,18 +681,24 @@ document.querySelectorAll(".pdf-preset-btn").forEach(button => {
   };
 });
 
-pdfFileInput.onchange = (e) => {
+pdfFileInput.onchange = async (e) => {
   const files = Array.from(e.target.files || []);
   if (!files.length) return;
-  files.forEach(file => {
-    if (!file.type.startsWith("image/")) return;
+  const supportedFiles = files.filter(isSupportedImageFile);
+  const rejectedCount = files.length - supportedFiles.length;
+  setFileMessage("pdfUploadError", rejectedCount ? `${rejectedCount} file(s) skipped. Sirf JPG, PNG ya WebP supported hain.` : "");
+  const loadedImages = await Promise.all(supportedFiles.map(file => new Promise(resolve => {
     const reader = new FileReader();
-    reader.onload = (ev) => {
-      pdfImages.push(ev.target.result);
-      renderPdfThumbs();
-    };
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
-  });
+  })));
+  const readableImages = loadedImages.filter(Boolean);
+  if (readableImages.length !== supportedFiles.length) {
+    setFileMessage("pdfUploadError", "Kuch images read nahi ho sakin. Un files ko dobara select karein.");
+  }
+  pdfImages.push(...readableImages);
+  renderPdfThumbs();
   e.target.value = "";
 };
 function renderPdfThumbs() {
@@ -640,22 +711,50 @@ function renderPdfThumbs() {
     return;
   }
   list.classList.remove("hidden");
-  grid.innerHTML = "";
+  grid.replaceChildren();
   pdfImages.forEach((src, idx) => {
-    const div = document.createElement("div");
-    div.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
-    div.innerHTML = `
-      <img src="${src}" class="w-full h-full object-cover" />
-      <span class="absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">P${idx + 1}</span>
-      <button type="button" data-idx="${idx}" class="rm-pdf-pg absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold w-5 h-5 rounded-full">×</button>
-    `;
-    grid.appendChild(div);
-  });
-  grid.querySelectorAll(".rm-pdf-pg").forEach(b => {
-    b.onclick = () => {
-      pdfImages.splice(parseInt(b.dataset.idx), 1);
+    const card = document.createElement("article");
+    card.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
+    const image = document.createElement("img");
+    image.src = src;
+    image.alt = `Document page ${idx + 1} preview`;
+    image.className = "w-full h-full object-cover";
+    const pageNumber = document.createElement("span");
+    pageNumber.className = "absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded";
+    pageNumber.textContent = `P${idx + 1}`;
+    const actions = document.createElement("div");
+    actions.className = "pdf-page-actions absolute top-1 right-1";
+    const moveEarlier = document.createElement("button");
+    moveEarlier.type = "button";
+    moveEarlier.textContent = "↑";
+    moveEarlier.setAttribute("aria-label", `Move page ${idx + 1} earlier`);
+    moveEarlier.disabled = idx === 0;
+    moveEarlier.onclick = () => {
+      const [page] = pdfImages.splice(idx, 1);
+      pdfImages.splice(idx - 1, 0, page);
       renderPdfThumbs();
     };
+    const moveLater = document.createElement("button");
+    moveLater.type = "button";
+    moveLater.textContent = "↓";
+    moveLater.setAttribute("aria-label", `Move page ${idx + 1} later`);
+    moveLater.disabled = idx === pdfImages.length - 1;
+    moveLater.onclick = () => {
+      const [page] = pdfImages.splice(idx, 1);
+      pdfImages.splice(idx + 1, 0, page);
+      renderPdfThumbs();
+    };
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Remove page ${idx + 1}`);
+    remove.onclick = () => {
+      pdfImages.splice(idx, 1);
+      renderPdfThumbs();
+    };
+    actions.append(moveEarlier, moveLater, remove);
+    card.append(image, pageNumber, actions);
+    grid.appendChild(card);
   });
 }
 
@@ -729,11 +828,11 @@ document.getElementById("generatePdfBtn").onclick = async () => {
   if (finalKb <= targetKb) {
     box.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "PDF Ready for Upload";
+    badge.textContent = "PDF target size met";
   } else {
     box.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "Pages Zyada Hain (Max Compressed)";
+    badge.textContent = "PDF target size not met";
   }
 
   box.classList.remove("hidden");
