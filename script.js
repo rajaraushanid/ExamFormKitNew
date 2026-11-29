@@ -25,11 +25,11 @@ const processingOverlay = document.createElement("div");
 processingOverlay.className = "processing-overlay";
 processingOverlay.innerHTML = `
   <div class="processing-spinner"></div>
-  <div id="processingMsg" class="text-sm font-medium">Processing...</div>
+  <div id="processingMsg" class="text-sm font-medium">Process ho raha hai...</div>
 `;
 document.body.appendChild(processingOverlay);
 
-function showProcessing(msg = "Processing...") {
+function showProcessing(msg = "Process ho raha hai...") {
   document.getElementById("processingMsg").textContent = msg;
   processingOverlay.style.display = "flex";
 }
@@ -114,7 +114,7 @@ function updatePresetSource() {
     return;
   }
   link.href = source.url;
-  link.textContent = `Official ${source.label} site ↗`;
+  link.textContent = `${source.label} ki official site ↗`;
   link.classList.remove("hidden");
 }
 
@@ -136,7 +136,7 @@ function renderExamList(filter = "") {
       selectExam(exam.id);
       document.getElementById("examDrawer").classList.add("hidden");
       document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", "false");
-      document.getElementById("examToggleLabel").textContent = "Change Exam";
+      document.getElementById("examToggleLabel").textContent = "Exam badlein";
     };
     examGrid.appendChild(btn);
   });
@@ -244,7 +244,7 @@ document.getElementById("toggleExamDrawer").onclick = () => {
   const drawer = document.getElementById("examDrawer");
   const isHidden = drawer.classList.toggle("hidden");
   document.getElementById("toggleExamDrawer").setAttribute("aria-expanded", String(!isHidden));
-  document.getElementById("examToggleLabel").textContent = isHidden ? "Change Exam" : "Close";
+  document.getElementById("examToggleLabel").textContent = isHidden ? "Exam badlein" : "Band karein";
   if (!isHidden) document.getElementById("examSearch").focus();
 };
 
@@ -604,7 +604,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
     if (inRange) {
       resultArea.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 space-y-3.5";
       statusBadge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-      statusBadge.textContent = "Technical checks passed";
+      statusBadge.textContent = "Size check pass ho gaya";
       sizeIcon.textContent = "OK";
       sizeIcon.className = "font-bold text-green-700";
       outSize.className = "text-green-700 font-bold";
@@ -686,7 +686,7 @@ pdfFileInput.onchange = async (e) => {
   if (!files.length) return;
   const supportedFiles = files.filter(isSupportedImageFile);
   const rejectedCount = files.length - supportedFiles.length;
-  setFileMessage("pdfUploadError", rejectedCount ? `${rejectedCount} file(s) skipped. Sirf JPG, PNG ya WebP supported hain.` : "");
+  setFileMessage("pdfUploadError", rejectedCount ? `${rejectedCount} files skip hui. Sirf JPG, PNG ya WebP images use karein.` : "");
   const loadedImages = await Promise.all(supportedFiles.map(file => new Promise(resolve => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
@@ -717,7 +717,7 @@ function renderPdfThumbs() {
     card.className = "relative border border-slate-200 rounded-lg overflow-hidden bg-slate-100 aspect-[3/4]";
     const image = document.createElement("img");
     image.src = src;
-    image.alt = `Document page ${idx + 1} preview`;
+    image.alt = `Document page ${idx + 1} ka preview`;
     image.className = "w-full h-full object-cover";
     const pageNumber = document.createElement("span");
     pageNumber.className = "absolute bottom-1 left-1 bg-black/70 text-white text-[10px] font-bold px-1.5 py-0.5 rounded";
@@ -727,7 +727,7 @@ function renderPdfThumbs() {
     const moveEarlier = document.createElement("button");
     moveEarlier.type = "button";
     moveEarlier.textContent = "↑";
-    moveEarlier.setAttribute("aria-label", `Move page ${idx + 1} earlier`);
+    moveEarlier.setAttribute("aria-label", `Page ${idx + 1} ko pehle karein`);
     moveEarlier.disabled = idx === 0;
     moveEarlier.onclick = () => {
       const [page] = pdfImages.splice(idx, 1);
@@ -737,7 +737,7 @@ function renderPdfThumbs() {
     const moveLater = document.createElement("button");
     moveLater.type = "button";
     moveLater.textContent = "↓";
-    moveLater.setAttribute("aria-label", `Move page ${idx + 1} later`);
+    moveLater.setAttribute("aria-label", `Page ${idx + 1} ko baad mein karein`);
     moveLater.disabled = idx === pdfImages.length - 1;
     moveLater.onclick = () => {
       const [page] = pdfImages.splice(idx, 1);
@@ -747,7 +747,7 @@ function renderPdfThumbs() {
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "×";
-    remove.setAttribute("aria-label", `Remove page ${idx + 1}`);
+    remove.setAttribute("aria-label", `Page ${idx + 1} hataayein`);
     remove.onclick = () => {
       pdfImages.splice(idx, 1);
       renderPdfThumbs();
@@ -773,10 +773,12 @@ async function loadImageObj(src) {
 document.getElementById("generatePdfBtn").onclick = async () => {
   if (!pdfImages.length) return;
   const btn = document.getElementById("generatePdfBtn");
-  btn.textContent = "Compressing PDF...";
+  btn.textContent = "PDF compress ho raha hai...";
   btn.disabled = true;
 
-  const targetKb = parseInt(pdfTargetKbInput.value) || 100;
+  const requestedTargetKb = parseInt(pdfTargetKbInput.value, 10) || 100;
+  const targetKb = Math.min(2000, Math.max(20, requestedTargetKb));
+  pdfTargetKbInput.value = targetKb;
   const { jsPDF } = window.jspdf;
   const loadedImgs = await Promise.all(pdfImages.map(loadImageObj));
 
@@ -824,19 +826,26 @@ document.getElementById("generatePdfBtn").onclick = async () => {
   const badge = document.getElementById("pdfStatusBadge");
   const box = document.getElementById("pdfResultBox");
   document.getElementById("pdfFinalSize").textContent = `${finalKb.toFixed(1)} KB (Target: ≤ ${targetKb} KB)`;
+  const pdfSizeWarningMsg = document.getElementById("pdfSizeWarningMsg");
+  pdfSizeWarningMsg.textContent = finalKb <= targetKb
+    ? ""
+    : targetKb < 100
+      ? `Target size bahut kam hai (Current: ${finalKb.toFixed(1)} KB). Tip: Zyada pages ke liye 100 KB ya 200 KB target chunein.`
+      : `PDF target size meet nahi hua (Current: ${finalKb.toFixed(1)} KB). Pages kam karein ya target size badhayein.`;
+  pdfSizeWarningMsg.classList.toggle("hidden", finalKb <= targetKb);
 
   if (finalKb <= targetKb) {
     box.className = "border-2 border-green-300 bg-green-50/70 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-green-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "PDF target size met";
-  } else {
+      badge.textContent = "PDF target size meet ho gaya";
+    } else {
     box.className = "border-2 border-amber-400 bg-amber-50/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3";
     badge.className = "inline-block bg-amber-600 text-white text-xs font-bold px-3 py-0.5 rounded-full";
-    badge.textContent = "PDF target size not met";
+      badge.textContent = "Target size meet nahi hua";
   }
 
   box.classList.remove("hidden");
-  btn.textContent = "Compress & Create PDF";
+  btn.textContent = "Compress karein aur PDF banayein";
   btn.disabled = false;
 
   document.getElementById("downloadPdfBtn").onclick = () => {
