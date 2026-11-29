@@ -2,16 +2,6 @@
    ExamFormKit - Custom Styles (extracted from inline <style>)
    ============================================================ */
 
-/* Face guide overlay for photo cropping */
-.face-guide-overlay {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 20;
-}
 
 /* Hide scrollbars for horizontal doc tabs */
 .no-scrollbar::-webkit-scrollbar { display: none; }

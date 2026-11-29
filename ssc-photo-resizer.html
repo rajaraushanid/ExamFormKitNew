@@ -196,10 +196,6 @@
             <input id="enableDop" type="checkbox" class="w-4 h-4 accent-blue-600" />
             Name & Date (DOP) likhein
           </label>
-          <label class="flex items-center gap-1.5 text-xs font-semibold text-blue-700 cursor-pointer">
-            <input id="enableFaceGuide" type="checkbox" checked class="w-3.5 h-3.5 accent-blue-600" />
-            Face Guide
-          </label>
         </div>
         <div id="dopInputs" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input id="dopName" type="text" placeholder="NAME (e.g. RAUSHAN SINGH)" class="border rounded-lg px-3 py-1.5 text-xs sm:text-sm uppercase bg-white" aria-label="Name to print on photo" />
@@ -249,12 +245,6 @@
 
         <div class="relative h-64 sm:h-80 overflow-hidden bg-slate-200 rounded-xl border border-slate-300 flex items-center justify-center">
           <img id="cropImage" class="max-w-full block" alt="Crop source" />
-          <div id="faceGuideSvg" class="face-guide-overlay hidden">
-            <svg viewBox="0 0 200 240" class="h-48 sm:h-56 w-auto opacity-55">
-              <ellipse cx="100" cy="95" rx="46" ry="58" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6,4" />
-              <path d="M 35 230 Q 45 170 100 170 Q 155 170 165 230" fill="none" stroke="#2563eb" stroke-width="2.5" stroke-dasharray="6,4" />
-            </svg>
-          </div>
         </div>
 
         <button id="applyCropBtn" type="button" class="w-full min-h-[46px] py-3 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md transition">
@@ -287,6 +277,7 @@
               <i data-lucide="download" class="w-4 h-4"></i>
               <span>Download <span id="dlFmtLabel">JPG</span></span>
             </button>
+            <button id="shareBtn" type="button" class="hidden w-full min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold px-4 py-2 rounded-xl text-xs transition">Share</button>
             <button id="uploadNewBtn" type="button" class="w-full min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold px-4 py-2 rounded-xl text-xs transition">
               Nayi image upload karein
             </button>
@@ -308,6 +299,7 @@
         <button id="downloadZipBtn" type="button" class="min-h-[42px] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm transition inline-flex items-center gap-1.5">
           <i data-lucide="archive" class="w-4 h-4"></i> Download All (.ZIP)
         </button>
+        <button id="shareZipBtn" type="button" class="hidden min-h-[40px] bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold px-3 py-2 rounded-lg transition">Share</button>
       </div>
     </section>
 
@@ -329,7 +321,7 @@
           <i data-lucide="file-plus" class="w-4 h-4"></i>
           <span>Document Photos Upload Karein (1 ya Zyada)</span>
         </button>
-        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG ya WebP pages upload karein. Preview mein order badlein; files device par process hoti hain.</p>
+        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG ya WebP pages upload karein. Preview mein order badlein; ya Ctrl+V se image paste karein. Files device par process hoti hain.</p>
         <p id="pdfUploadError" class="hidden mt-2 text-xs font-semibold text-red-700" role="alert"></p>
       </div>
 
@@ -384,9 +376,12 @@
           <p class="text-sm font-bold text-slate-800">PDF ka final size: <span id="pdfFinalSize" class="text-green-700">-</span></p>
           <p id="pdfSizeWarningMsg" class="hidden text-[11px] font-semibold text-amber-800" role="status"></p>
         </div>
-        <button id="downloadPdfBtn" type="button" class="w-full sm:w-auto min-h-[44px] bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-1.5">
-          <i data-lucide="download" class="w-4 h-4"></i> PDF download karein
-        </button>
+        <div class="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+          <button id="downloadPdfBtn" type="button" class="w-full sm:w-auto min-h-[44px] bg-green-600 hover:bg-green-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md transition text-sm inline-flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i> PDF download karein
+          </button>
+          <button id="sharePdfBtn" type="button" class="hidden w-full sm:w-auto min-h-[40px] bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-semibold px-4 py-2 rounded-xl text-xs transition">Share</button>
+        </div>
       </div>
     </section>
   </section>
