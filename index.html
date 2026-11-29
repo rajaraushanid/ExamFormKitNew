@@ -1,14 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi-Latn">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8ZLRFFMSR"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-Q8ZLRFFMSR');
-  </script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -20,15 +12,16 @@
   <meta property="og:description" content="Exam form ke photo, signature aur documents ko crop, resize aur PDF mein taiyar karein. Files aapke device par rehti hain." />
   <meta name="twitter:card" content="summary" />
   <link rel="canonical" href="https://examformkit.vercel.app/" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="tailwind.generated.css" />
+  <link rel="stylesheet" href="vendor/cropper.min.css" />
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/cropper.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="stylesheet" href="style.css" />
+  <script src="consent.js" defer></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
@@ -53,7 +46,7 @@
   </header>
 
   <!-- Subtle Privacy Strip -->
-  <div class="bg-slate-100 border-b border-slate-200">
+  <div class="privacy-strip bg-slate-100 border-b border-slate-200">
     <div class="max-w-4xl mx-auto px-3.5 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
       <span class="inline-flex items-center gap-1.5 font-medium">
         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -66,7 +59,7 @@
 
 
   <!-- Main Mode Switcher -->
-  <div class="max-w-4xl w-full mx-auto px-3 pt-3">
+  <div class="compact-mode-switcher max-w-4xl w-full mx-auto px-3 pt-3">
     <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl shadow-sm border border-slate-200">
       <button id="modePhotoBtn" type="button" aria-pressed="true" aria-controls="photoModeSection" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5">
         <i data-lucide="image" class="w-4 h-4"></i>
@@ -80,7 +73,7 @@
   </div>
 
   <!-- ==================== MODE 1: PHOTO & SIGNATURE KIT ==================== -->
-  <main id="photoModeSection" class="max-w-4xl w-full mx-auto px-3 py-3 space-y-3 flex-1">
+  <main id="photoModeSection" class="tool-main max-w-4xl w-full mx-auto px-3 py-3 space-y-3 flex-1">
 
     <!-- Collapsible Compact Exam Selector -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -106,17 +99,23 @@
       </div>
     </section>
 
-    <aside id="presetNotice" class="preset-notice" aria-live="polite">
-      <span class="preset-notice-icon"><i data-lucide="info" aria-hidden="true"></i></span>
-      <div class="min-w-0">
-        <p class="preset-notice-title">Preset sirf shuruaat ke liye hain</p>
-        <p class="preset-notice-copy">Har notification mein exam ki requirements badal sakti hain. Submit karne se pehle photo aur signature ke latest rules check karein.</p>
+    <details id="presetNotice" class="preset-notice" aria-label="Exam preset verification status">
+      <summary class="preset-notice-summary">
+        <span class="preset-notice-icon"><i data-lucide="info" aria-hidden="true"></i></span>
+        <span class="preset-notice-heading">
+          <span class="preset-notice-title">Preset sirf shuruaat ke liye — latest notice verify karein</span>
+          <span id="presetVerificationStatus" class="preset-verification-status">Last verified: independently checked nahi</span>
+        </span>
+        <span class="preset-notice-toggle">Details</span>
+      </summary>
+      <div class="preset-notice-details">
+        <p class="preset-notice-copy">Har recruitment ki requirements badal sakti hain. Preset dimensions aur file size set karta hai, lekin portal acceptance ki guarantee nahi deta. Neeche agency ka official portal diya hai; latest notification mein diye gaye exact rules khud verify karein.</p>
+        <div id="presetSourceLinks" class="preset-source-links" aria-label="Official exam authority sources"></div>
       </div>
-      <a id="presetSourceLink" class="preset-source-link" href="https://bpsc.bihar.gov.in/" target="_blank" rel="noopener noreferrer">Official notice <i data-lucide="external-link" aria-hidden="true"></i></a>
-    </aside>
+    </details>
 
     <!-- Active Exam Workspace -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
+    <section class="tool-workspace bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
 
       <!-- Single-Row Horizontal Scrollable Doc Tabs -->
       <div class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
@@ -138,15 +137,15 @@
       </div>
 
       <!-- UPLOAD BOX -->
-      <div id="uploadBox" class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
-        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+      <div id="uploadBox" class="upload-box border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" class="hidden" />
         <p id="imageUploadError" class="hidden mb-2 text-xs font-semibold text-red-700" role="alert"></p>
         <button id="uploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="upload" class="w-4 h-4"></i>
           <span id="uploadPromptText">Photo Upload Karein</span>
         </button>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-2">JPG, PNG, WEBP images chunein. Drag & drop ya <b>Ctrl+V</b> se paste bhi kar sakte hain.</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-2">JPG, PNG, WebP, HEIC/HEIF chunein (HEIC auto-convert hoga). Drag & drop ya <b>Ctrl+V</b> se paste bhi kar sakte hain. Files device par hi process hoti hain.</p>
       </div>
 
       <!-- Compact Spec Summary Bar -->
@@ -334,13 +333,13 @@
 
       <!-- Upload Multiple Images for PDF -->
       <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
-        <input id="pdfFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="hidden" />
+        <input id="pdfFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple class="hidden" />
         <button id="pdfUploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="file-plus" class="w-4 h-4"></i>
           <span>Document Photos Upload Karein (1 ya Zyada)</span>
         </button>
-        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG ya WebP pages upload karein. Preview mein order badlein; ya Ctrl+V se image paste karein. Files device par process hoti hain.</p>
+        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG, WebP, HEIC ya HEIF pages upload karein. Preview mein order badlein; ya Ctrl+V se image paste karein. Files device par process hoti hain.</p>
         <p id="pdfUploadError" class="hidden mt-2 text-xs font-semibold text-red-700" role="alert"></p>
       </div>
 
@@ -444,7 +443,7 @@
     <div class="hero-panel">
       <div class="hero-copy">
         <span class="hero-eyebrow"><i data-lucide="shield-check" aria-hidden="true"></i> Free tool · Upload ki zaroorat nahi</span>
-        <h2 id="heroTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Exam form ke documents, <span>ab ready karein.</span></h2>
+        <h1 id="heroTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Exam form ke documents, <span>ab ready karein.</span></h1>
         <p>Photo, signature aur document images ko crop, resize aur PDF mein prepare karein—seedha apne browser mein.</p>
         <div class="hero-actions">
           <button id="heroChooseExamBtn" type="button" class="hero-primary">Apna exam chunein <i data-lucide="arrow-right" aria-hidden="true"></i></button>
@@ -471,7 +470,7 @@
       <div class="mt-2 divide-y divide-slate-200">
         <details class="py-3">
           <summary class="cursor-pointer text-sm font-semibold text-slate-800">Kya ExamFormKit par upload ki gayi photo server par save hoti hai?</summary>
-          <p class="mt-2 text-xs leading-relaxed text-slate-600">Nahi. Cropping, resizing, PDF aur ZIP browser mein bante hain; files ExamFormKit server par upload nahi hoti. Website analytics alag usage signals collect kar sakti hai—details <a href="privacy-policy.html" class="font-semibold text-blue-700 underline">Privacy Policy</a> mein hain.</p>
+          <p class="mt-2 text-xs leading-relaxed text-slate-600">Nahi. Cropping, resizing, PDF aur ZIP browser mein bante hain; files ExamFormKit server par upload nahi hoti. GA4 sirf aapki permission ke baad usage signals collect karta hai—details <a href="privacy-policy.html" class="font-semibold text-blue-700 underline">Privacy Policy</a> mein hain.</p>
         </details>
         <details class="py-3">
           <summary class="cursor-pointer text-sm font-semibold text-slate-800">BPSC, SSC aur Bihar Police ke liye exact photo aur signature size kya hota hai?</summary>
@@ -561,6 +560,7 @@
 
 
 
+  <script src="image-utils.js"></script>
   <script src="script.js"></script>
 
   <script>

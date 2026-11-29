@@ -1,14 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi-Latn">
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-Q8ZLRFFMSR"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-Q8ZLRFFMSR');
-  </script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -16,15 +8,16 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>" />
   <meta name="description" content="Prepare Railway RRB NTPC, Group D and ALP photos and signatures with editable browser-based settings. Verify the latest recruitment notification before upload." />
   <link rel="canonical" href="https://examformkit.vercel.app/rrb-photo-resizer.html" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="tailwind.generated.css" />
+  <link rel="stylesheet" href="vendor/cropper.min.css" />
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/cropper.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="stylesheet" href="style.css" />
+  <script src="consent.js" defer></script>
 </head>
 <body data-exam="rrb" class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
@@ -48,7 +41,7 @@
   </header>
 
   <!-- Subtle Privacy Strip -->
-  <div class="bg-slate-100 border-b border-slate-200">
+  <div class="privacy-strip bg-slate-100 border-b border-slate-200">
     <div class="max-w-4xl mx-auto px-3.5 py-1.5 flex items-center justify-between text-[11px] text-slate-600">
       <span class="inline-flex items-center gap-1.5 font-medium">
         <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
@@ -59,7 +52,7 @@
   </div>
 
   <!-- Main Mode Switcher -->
-  <div class="max-w-4xl w-full mx-auto px-3 pt-3">
+  <div class="compact-mode-switcher max-w-4xl w-full mx-auto px-3 pt-3">
     <div class="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl shadow-sm border border-slate-200">
       <button id="modePhotoBtn" type="button" aria-pressed="true" aria-controls="photoModeSection" class="min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5">
         <i data-lucide="image" class="w-4 h-4"></i>
@@ -73,7 +66,7 @@
   </div>
 
   <!-- ==================== MODE 1: PHOTO & SIGNATURE KIT ==================== -->
-  <main id="photoModeSection" class="max-w-4xl w-full mx-auto px-3 py-3 space-y-3 flex-1">
+  <main id="photoModeSection" class="tool-main max-w-4xl w-full mx-auto px-3 py-3 space-y-3 flex-1">
 
     <!-- Collapsible Compact Exam Selector -->
     <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -99,7 +92,7 @@
     </section>
 
     <!-- Active Exam Workspace -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
+    <section class="tool-workspace bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
 
       <!-- Single-Row Horizontal Scrollable Doc Tabs -->
       <div class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
@@ -121,15 +114,15 @@
       </div>
 
       <!-- UPLOAD BOX -->
-      <div id="uploadBox" class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
-        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden" />
+      <div id="uploadBox" class="upload-box border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-blue-50/40 hover:border-blue-400 transition">
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" class="hidden" />
         <p id="imageUploadError" class="hidden mb-2 text-xs font-semibold text-red-700" role="alert"></p>
         <button id="uploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-blue-600 hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="upload" class="w-4 h-4"></i>
           <span id="uploadPromptText">Photo Upload Karein</span>
         </button>
-        <p class="text-[11px] sm:text-xs text-slate-500 mt-2">JPG, PNG, WEBP • Drag & Drop ya <b>Ctrl+V</b> Paste bhi kar sakte hain</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 mt-2">JPG, PNG, WebP, HEIC/HEIF • Drag & Drop ya <b>Ctrl+V</b> Paste bhi kar sakte hain. Files device par hi process hoti hain.</p>
       </div>
 
       <!-- Compact Spec Summary Bar -->
@@ -317,13 +310,13 @@
 
       <!-- Upload Multiple Images for PDF -->
       <div class="border-2 border-dashed border-slate-300 rounded-xl p-4 sm:p-6 text-center bg-slate-50/70 hover:bg-indigo-50/40 hover:border-indigo-400 transition">
-        <input id="pdfFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="hidden" />
+        <input id="pdfFileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp,image/heic,image/heif" multiple class="hidden" />
         <button id="pdfUploadTriggerBtn" type="button"
           class="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 text-white font-bold text-sm sm:text-base px-4 py-3 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
           <i data-lucide="file-plus" class="w-4 h-4"></i>
           <span>Document Photos Upload Karein (1 ya Zyada)</span>
         </button>
-        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG ya WebP pages upload karein. Preview mein order badlein; ya Ctrl+V se image paste karein. Files device par process hoti hain.</p>
+        <p class="text-[11px] text-slate-500 mt-2">JPG, PNG, WebP, HEIC ya HEIF pages upload karein. Preview mein order badlein; ya Ctrl+V se image paste karein. Files device par process hoti hain.</p>
         <p id="pdfUploadError" class="hidden mt-2 text-xs font-semibold text-red-700" role="alert"></p>
       </div>
 
@@ -478,6 +471,7 @@
 
 
 
+  <script src="image-utils.js"></script>
   <script src="script.js"></script>
 
   <script>

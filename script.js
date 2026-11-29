@@ -99,25 +99,70 @@ const EXAMS = [
 ];
 
 const EXAM_OFFICIAL_SOURCES = {
-  bpsc: { label: "BPSC", url: "https://bpsc.bihar.gov.in/" },
-  bssc: { label: "BSSC", url: "https://bssc.bihar.gov.in/" },
-  csbc: { label: "CSBC", url: "https://csbc.bihar.gov.in/" },
-  bpssc: { label: "BPSSC", url: "https://bpssc.bihar.gov.in/" },
-  ssc: { label: "SSC", url: "https://ssc.gov.in/" },
-  rrb: { label: "RRB Patna", url: "https://rrb.indianrailways.gov.in/patna" }
+  bpsc: { lastVerified: null, links: [{ label: "BPSC official site", url: "https://bpsc.bihar.gov.in/" }] },
+  bssc: { lastVerified: null, links: [{ label: "BSSC official site", url: "https://bssc.bihar.gov.in/" }] },
+  csbc: { lastVerified: null, links: [{ label: "CSBC official site", url: "https://csbc.bihar.gov.in/" }] },
+  bpssc: { lastVerified: null, links: [{ label: "BPSSC official site", url: "https://bpssc.bihar.gov.in/" }] },
+  btsc: { lastVerified: null, links: [{ label: "BTSC official site", url: "https://btsc.bihar.gov.in/" }] },
+  "bihar-civil-court": { lastVerified: null, links: [{ label: "Patna High Court / Civil Court notices", url: "https://patnahighcourt.gov.in/" }] },
+  bseb: { lastVerified: null, links: [{ label: "Bihar Board official portal", url: "https://biharboardonline.bihar.gov.in/" }] },
+  beltron: { lastVerified: null, links: [{ label: "BELTRON official site", url: "https://www.bsedc.bihar.gov.in/" }] },
+  "patna-hc": { lastVerified: null, links: [{ label: "Patna High Court official site", url: "https://patnahighcourt.gov.in/" }] },
+  ssc: { lastVerified: null, links: [{ label: "SSC official site", url: "https://ssc.gov.in/" }] },
+  rrb: { lastVerified: null, links: [{ label: "RRB application portal", url: "https://www.rrbapply.gov.in/" }] },
+  upsc: { lastVerified: null, links: [{ label: "UPSC official site", url: "https://upsc.gov.in/" }] },
+  ibps: { lastVerified: null, links: [{ label: "IBPS official site", url: "https://www.ibps.in/" }] },
+  ctet: { lastVerified: null, links: [{ label: "CTET official site", url: "https://ctet.nic.in/" }] },
+  dsssb: { lastVerified: null, links: [{ label: "DSSSB official site", url: "https://dsssb.delhi.gov.in/" }] },
+  "up-police": { lastVerified: null, links: [{ label: "UP Police Recruitment Board", url: "https://uppbpb.gov.in/" }] },
+  uppsc: { lastVerified: null, links: [
+    { label: "UPPSC official site", url: "https://uppsc.up.nic.in/" },
+    { label: "UPSSSC PET official site", url: "https://upsssc.gov.in/" }
+  ] },
+  jssc: { lastVerified: null, links: [
+    { label: "JSSC official site", url: "https://jssc.nic.in/" },
+    { label: "JPSC official site", url: "https://jpsc.gov.in/" }
+  ] },
+  "agniveer-army": { lastVerified: null, links: [{ label: "Indian Army recruitment portal", url: "https://joinindianarmy.nic.in/" }] },
+  "agniveer-af": { lastVerified: null, links: [{ label: "Agniveer Vayu official portal", url: "https://agnipathvayu.cdac.in/" }] },
+  neet: { lastVerified: null, links: [{ label: "NTA official site", url: "https://nta.ac.in/" }] },
+  cuet: { lastVerified: null, links: [{ label: "CUET official site", url: "https://cuet.nta.nic.in/" }] },
+  ignou: { lastVerified: null, links: [{ label: "IGNOU official site", url: "https://ignou.ac.in/" }] },
+  pan: { lastVerified: null, links: [{ label: "Income Tax Department", url: "https://www.incometax.gov.in/iec/foportal/" }] },
+  parivahan: { lastVerified: null, links: [{ label: "Parivahan official portal", url: "https://parivahan.gov.in/" }] }
 };
 
 function updatePresetSource() {
-  const link = document.getElementById("presetSourceLink");
-  if (!link || !activeExam) return;
+  const linksContainer = document.getElementById("presetSourceLinks");
+  const status = document.getElementById("presetVerificationStatus");
+  if (!activeExam) return;
+
   const source = EXAM_OFFICIAL_SOURCES[activeExam.id];
-  if (!source) {
-    link.classList.add("hidden");
+  if (status) {
+    status.textContent = source?.lastVerified
+      ? `Preset requirements last checked: ${source.lastVerified}`
+      : "Preset requirements: not independently verified";
+  }
+  if (!linksContainer) return;
+
+  linksContainer.replaceChildren();
+  if (!source?.links?.length) {
+    const unavailable = document.createElement("span");
+    unavailable.className = "preset-source-unavailable";
+    unavailable.textContent = "Official source link abhi mapped nahi hai.";
+    linksContainer.appendChild(unavailable);
     return;
   }
-  link.href = source.url;
-  link.textContent = `${source.label} ki official site ↗`;
-  link.classList.remove("hidden");
+
+  source.links.forEach(({ label, url }) => {
+    const link = document.createElement("a");
+    link.className = "preset-source-link";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = `${label} ↗`;
+    linksContainer.appendChild(link);
+  });
 }
 
 function renderExamList(filter = "") {
@@ -493,8 +538,39 @@ function triggerFileSelect() {
   document.getElementById("fileInput").click();
 }
 
-function isSupportedImageFile(file) {
-  return Boolean(file && ["image/jpeg", "image/png", "image/webp"].includes(file.type));
+const { isHeicImageFile, isSupportedImageFile } = window.ExamFormKitImageUtils;
+let heicConverterPromise = null;
+
+function loadHeicConverter() {
+  if (typeof window.heic2any === "function") return Promise.resolve(window.heic2any);
+  if (!heicConverterPromise) {
+    heicConverterPromise = new Promise((resolve, reject) => {
+      const converterScript = document.createElement("script");
+      converterScript.src = "vendor/heic2any.min.js";
+      converterScript.onload = () => {
+        if (typeof window.heic2any === "function") resolve(window.heic2any);
+        else reject(new Error("HEIC converter did not initialize"));
+      };
+      converterScript.onerror = () => {
+        heicConverterPromise = null;
+        reject(new Error("HEIC converter could not be loaded"));
+      };
+      document.head.appendChild(converterScript);
+    });
+  }
+  return heicConverterPromise;
+}
+
+async function prepareImageFile(file) {
+  if (!isHeicImageFile(file)) return file;
+  const convertHeic = await loadHeicConverter();
+  const converted = await convertHeic({ blob: file, toType: "image/jpeg", quality: 0.92 });
+  const jpegBlob = Array.isArray(converted) ? converted[0] : converted;
+  const filename = file.name.replace(/\.[^.]+$/, "") || "image";
+  return new File([jpegBlob], `${filename}.jpg`, {
+    type: "image/jpeg",
+    lastModified: file.lastModified || Date.now(),
+  });
 }
 
 function setFileMessage(id, message) {
@@ -554,14 +630,27 @@ document.getElementById("uploadTriggerBtn").onclick = triggerFileSelect;
 document.getElementById("changePhotoBtn").onclick = triggerFileSelect;
 document.getElementById("uploadNewBtn").onclick = triggerFileSelect;
 
-function handleImageFile(file) {
+async function handleImageFile(file) {
   if (!file) return;
   const runId = ++faceDetectionRunId;
   if (!isSupportedImageFile(file)) {
-    setFileMessage("imageUploadError", "Sirf JPG, PNG ya WebP image select karein.");
+    setFileMessage("imageUploadError", "JPG, PNG, WebP, HEIC ya HEIF image select karein.");
     return;
   }
   setFileMessage("imageUploadError", "");
+  if (isHeicImageFile(file)) {
+    showProcessing("HEIC photo JPG mein convert ho rahi hai...");
+    try {
+      file = await prepareImageFile(file);
+      if (runId !== faceDetectionRunId) return;
+    } catch (error) {
+      console.error("HEIC conversion failed:", error);
+      setFileMessage("imageUploadError", "HEIC/HEIF convert nahi ho paayi. JPG ya PNG mein save karke dobara try karein.");
+      return;
+    } finally {
+      hideProcessing();
+    }
+  }
   const reader = new FileReader();
   reader.onerror = () => setFileMessage("imageUploadError", "Image read nahi ho saki. Doosri file try karein.");
   reader.onload = (ev) => {
@@ -573,7 +662,7 @@ function handleImageFile(file) {
     tempImg.src = ev.target.result;
 
     const cropImg = document.getElementById("cropImage");
-    cropImg.onerror = () => setFileMessage("imageUploadError", "Image open nahi ho saki. JPG, PNG ya WebP file dobara try karein.");
+    cropImg.onerror = () => setFileMessage("imageUploadError", "Image open nahi ho saki. JPG, PNG, WebP, HEIC ya HEIF file dobara try karein.");
     cropImg.src = ev.target.result;
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
@@ -903,19 +992,34 @@ document.querySelectorAll(".pdf-preset-btn").forEach(button => {
 async function addPdfImages(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length) return;
+
+  const errors = [];
   const supportedFiles = files.filter(isSupportedImageFile);
   const rejectedCount = files.length - supportedFiles.length;
-  setFileMessage("pdfUploadError", rejectedCount ? `${rejectedCount} files skip hui. Sirf JPG, PNG ya WebP images use karein.` : "");
-  const loadedImages = await Promise.all(supportedFiles.map(file => new Promise(resolve => {
+  if (rejectedCount) errors.push(`${rejectedCount} file(s) skip hui. JPG, PNG, WebP, HEIC ya HEIF use karein.`);
+
+  const convertedFiles = await Promise.all(supportedFiles.map(async (file) => {
+    try {
+      return await prepareImageFile(file);
+    } catch (error) {
+      console.error("PDF image conversion failed:", error);
+      errors.push(`${file.name || "Ek HEIC/HEIF file"} convert nahi ho paayi.`);
+      return null;
+    }
+  }));
+  const readableFiles = convertedFiles.filter(Boolean);
+  const loadedImages = await Promise.all(readableFiles.map(file => new Promise(resolve => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
     reader.onerror = () => resolve(null);
     reader.readAsDataURL(file);
   })));
   const readableImages = loadedImages.filter(Boolean);
-  if (readableImages.length !== supportedFiles.length) {
-    setFileMessage("pdfUploadError", "Kuch images read nahi ho sakin. Un files ko dobara select karein.");
+  if (readableImages.length !== readableFiles.length) {
+    errors.push("Kuch images read nahi ho sakin. Un files ko dobara select karein.");
   }
+
+  setFileMessage("pdfUploadError", errors.join(" "));
   pdfImages.push(...readableImages);
   renderPdfThumbs();
 }
