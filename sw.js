@@ -2,7 +2,7 @@
 // ExamFormKit - Service Worker (Offline / PWA Support)
 // ============================================================
 
-const CACHE_NAME = "examformkit-v11";
+const CACHE_NAME = "examformkit-v13";
 const ASSETS = [
   "./",
   "./index.html",
@@ -19,7 +19,6 @@ const ASSETS = [
   "./style.css",
   "./script.js",
   "./image-utils.js",
-  "./consent.js",
   "./manifest.json",
   "./vendor/cropper.min.css",
   "./vendor/cropper.min.js",

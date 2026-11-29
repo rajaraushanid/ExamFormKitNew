@@ -17,25 +17,25 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="stylesheet" href="style.css" />
-  <script src="consent.js" defer></script>
 </head>
 <body data-exam="bpsc" class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
 
   <!-- Clean Professional Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-    <div class="max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <a href="index.html" class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
+    <div class="site-header-inner max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <a href="index.html" class="site-header-brand flex items-center gap-2.5">
+        <div class="site-header-mark w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">
           EK
         </div>
         <div>
-          <span class="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</span>
+          <span class="site-header-title text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-tight">ExamFormKit</span>
           <p class="text-slate-500 text-[11px] hidden sm:block">Sarkari exams ke documents taiyar karne ke tools</p>
         </div>
       </a>
-      <nav class="flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
-        <a href="about.html" class="hover:text-slate-900 transition">Hamare baare mein</a>
-        <a href="contact.html" class="hover:text-slate-900 transition">Sampark</a>
+      <nav aria-label="Main navigation" class="site-header-nav flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
+        <a href="about.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Hamare baare mein</span><span class="nav-label-compact">About</span></a>
+        <a href="privacy-policy.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Privacy</span><span class="nav-label-compact">Privacy</span></a>
+        <a href="contact.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Sampark</span><span class="nav-label-compact">Contact</span></a>
       </nav>
     </div>
   </header>
