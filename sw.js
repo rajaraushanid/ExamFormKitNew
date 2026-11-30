@@ -2,10 +2,12 @@
 // ExamFormKit - Service Worker (Offline / PWA Support)
 // ============================================================
 
-const CACHE_NAME = "examformkit-v16";
+const CACHE_NAME = "examformkit-v21";
 const ASSETS = [
   "./",
   "./index.html",
+  "./bihar-rtps-helper.html",
+  "./bihar-rtps-helper.js",
   "./about.html",
   "./contact.html",
   "./privacy-policy.html",
@@ -20,6 +22,10 @@ const ASSETS = [
   "./script.js",
   "./image-utils.js",
   "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./pwa-install.js",
+  "./vendor/heic2any.min.js",
   "./vendor/cropper.min.css",
   "./vendor/cropper.min.js",
   "./vendor/jszip.min.js",

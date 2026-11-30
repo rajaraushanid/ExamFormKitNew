@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bihar RTPS Helper | Aadhaar PDF & Self-Declaration | ExamFormKit</title>
+  <meta name="description" content="Bihar RTPS certificate applications ke liye Aadhaar front-back ka one-page PDF banayein, self-declaration draft karein aur document checklist dekhein. Files browser se bahar nahi jaati." />
+  <link rel="canonical" href="https://examformkit.vercel.app/bihar-rtps-helper.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Bihar RTPS Helper | ExamFormKit" />
+  <meta property="og:description" content="RTPS Bihar ke liye local Aadhaar PDF, self-declaration draft aur document checklist." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f172a'/><text x='16' y='21' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='white' text-anchor='middle'>EK</text></svg>" />
+  <link rel="stylesheet" href="tailwind.generated.css" />
+  <link rel="stylesheet" href="vendor/cropper.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/cropper.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="vendor/heic2any.min.js"></script>
+  <script src="/pwa-install.js" defer></script>
+</head>
+<body class="rtps-body bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+    <div class="site-header-inner max-w-4xl mx-auto px-3.5 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <a href="index.html" class="site-header-brand flex items-center gap-2.5" aria-label="ExamFormKit home">
+        <span class="site-header-mark w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0">EK</span>
+        <span class="site-header-title text-base sm:text-lg font-bold text-slate-900 tracking-tight">ExamFormKit</span>
+      </a>
+      <nav aria-label="Main navigation" class="site-header-nav flex items-center gap-3 sm:gap-5 text-xs sm:text-sm font-medium text-slate-600">
+        <a href="about.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Hamare baare mein</span><span class="nav-label-compact">About</span></a>
+        <a href="privacy-policy.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Privacy</span><span class="nav-label-compact">Privacy</span></a>
+        <a href="contact.html" class="hover:text-slate-900 transition"><span class="nav-label-full">Sampark</span><span class="nav-label-compact">Contact</span></a>
+        <a href="bihar-rtps-helper.html" aria-current="page" class="hover:text-slate-900 transition"><span class="nav-label-full">Bihar RTPS Kit</span><span class="nav-label-compact">RTPS</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="rtps-privacy-strip" role="note">
+    <div class="rtps-page rtps-privacy-inner"><i data-lucide="shield-check" aria-hidden="true"></i><span>Photo aur ID isi browser mein process hote hain — server par upload nahi hote.</span></div>
+  </div>
+
+  <main class="rtps-page rtps-main">
+    <section class="rtps-hero" aria-labelledby="rtps-title">
+      <p class="rtps-eyebrow">Bihar ServicePlus / RTPS ke liye</p>
+      <h1 id="rtps-title">Bihar RTPS Helper</h1>
+      <p>Jati, Aay, Niwas, NCL aur EWS application ke documents taiyaar karne ke simple tools.</p>
+      <div class="rtps-hero-tags" aria-label="Privacy aur usage details"><span>Free tool</span><span>Files device par rehti hain</span><span>Mobile-friendly</span></div>
+    </section>
+
+    <section class="rtps-card" aria-labelledby="aadhaar-title">
+      <div class="rtps-section-heading">
+        <span class="rtps-step">01</span>
+        <div><h2 id="aadhaar-title">Aadhaar / ID ke dono side ka PDF</h2><p>Front aur back ko ek A4 page par saaf, chhote PDF mein rakhein.</p></div>
+      </div>
+      <div class="rtps-upload-grid">
+        <section class="rtps-upload-card" role="group" aria-labelledby="front-heading">
+          <h3 id="front-heading">Front Side</h3>
+          <p>Card ka saamne wala hissa chunein.</p>
+          <div class="rtps-file-actions">
+            <label class="rtps-file-button"><i data-lucide="camera" aria-hidden="true"></i> Camera se lein<input class="rtps-file-input" type="file" accept="image/*,.heic,.heif" capture="environment" data-side="front" aria-label="Front side camera se lein" /></label>
+            <label class="rtps-file-button rtps-file-button-secondary"><i data-lucide="image" aria-hidden="true"></i> Gallery se chunein<input class="rtps-file-input" type="file" accept="image/*,.heic,.heif" data-side="front" aria-label="Front side gallery se chunein" /></label>
+          </div>
+          <div class="rtps-preview hidden" data-preview="front"><img data-image="front" alt="Aadhaar ya ID card ke front side ka preview" /><div class="rtps-preview-info"><span data-filename="front"></span><div><button type="button" class="rtps-text-button" data-crop="front">Crop / rotate</button><button type="button" class="rtps-text-button rtps-remove-button" data-remove="front">Hataayein</button></div></div></div>
+        </section>
+        <section class="rtps-upload-card" role="group" aria-labelledby="back-heading">
+          <h3 id="back-heading">Back Side</h3>
+          <p>Card ka pichhe wala hissa chunein.</p>
+          <div class="rtps-file-actions">
+            <label class="rtps-file-button"><i data-lucide="camera" aria-hidden="true"></i> Camera se lein<input class="rtps-file-input" type="file" accept="image/*,.heic,.heif" capture="environment" data-side="back" aria-label="Back side camera se lein" /></label>
+            <label class="rtps-file-button rtps-file-button-secondary"><i data-lucide="image" aria-hidden="true"></i> Gallery se chunein<input class="rtps-file-input" type="file" accept="image/*,.heic,.heif" data-side="back" aria-label="Back side gallery se chunein" /></label>
+          </div>
+          <div class="rtps-preview hidden" data-preview="back"><img data-image="back" alt="Aadhaar ya ID card ke back side ka preview" /><div class="rtps-preview-info"><span data-filename="back"></span><div><button type="button" class="rtps-text-button" data-crop="back">Crop / rotate</button><button type="button" class="rtps-text-button rtps-remove-button" data-remove="back">Hataayein</button></div></div></div>
+        </section>
+      </div>
+
+      <div class="rtps-controls-row">
+        <label class="rtps-check-control"><input id="rtpsCleanScan" type="checkbox" checked /><span><strong>Clean Scan</strong><small>Saaf aur white karein</small></span></label>
+        <label class="rtps-target-control" for="rtpsTargetKb"><span>PDF max size</span><span class="rtps-target-input"><input id="rtpsTargetKb" type="number" min="50" max="200" step="10" value="200" inputmode="numeric" aria-describedby="rtps-size-note" /><span>KB</span></span></label>
+      </div>
+      <p id="rtps-size-note" class="rtps-small-note">200 KB default target hai. Har RTPS service ki file limit alag ho sakti hai—form par dikh rahi limit check karein.</p>
+      <button id="rtpsMakePdf" type="button" class="rtps-primary-button" disabled><i data-lucide="file-check-2" aria-hidden="true"></i> 1-Page PDF Banayein</button>
+      <p id="rtpsPdfStatus" class="rtps-status" role="status" aria-live="polite"></p>
+      <div id="rtpsPdfResult" class="rtps-result hidden" aria-live="polite">
+        <div><strong id="rtpsPdfResultTitle">PDF taiyaar</strong><p id="rtpsPdfResultSize"></p></div>
+        <div class="rtps-result-actions"><a id="rtpsPdfDownload" class="rtps-primary-button rtps-download-link" href="#" download="RTPS_ID_Front_Back.pdf">Download PDF</a><button id="rtpsPdfShare" type="button" class="rtps-secondary-button">Share</button></div>
+      </div>
+    </section>
+
+    <section class="rtps-card" aria-labelledby="declaration-title">
+      <div class="rtps-section-heading">
+        <span class="rtps-step">02</span>
+        <div><h2 id="declaration-title">Swa-Ghoshna Patra ka draft</h2><p>Details bharein; sign karne se pehle RTPS portal ka current format milayein.</p></div>
+      </div>
+      <form id="rtpsDeclarationForm" class="rtps-form">
+        <label class="rtps-field rtps-field-wide" for="rtpsCertificateType">Certificate type
+          <select id="rtpsCertificateType" required>
+            <option value="income">Aay Praman Patra (Income)</option>
+            <option value="caste">Jati Praman Patra (Caste)</option>
+            <option value="residence">Niwas Praman Patra (Residence)</option>
+            <option value="ncl">NCL (Non-Creamy Layer)</option>
+          </select>
+        </label>
+        <label class="rtps-field" for="rtpsApplicantName">Aavedak ka Naam<input id="rtpsApplicantName" type="text" maxlength="70" autocomplete="name" required /></label>
+        <label class="rtps-field" for="rtpsGuardianName">Pita / Pati ka Naam<input id="rtpsGuardianName" type="text" maxlength="70" required /></label>
+        <label class="rtps-field" for="rtpsVillage">Village / Mohalla<input id="rtpsVillage" type="text" maxlength="90" required /></label>
+        <label class="rtps-field" for="rtpsPostOffice">Post Office<input id="rtpsPostOffice" type="text" maxlength="70" required /></label>
+        <label class="rtps-field" for="rtpsPoliceStation">Thana<input id="rtpsPoliceStation" type="text" maxlength="70" required /></label>
+        <label class="rtps-field" for="rtpsBlock">Block (Prakhand)<input id="rtpsBlock" type="text" maxlength="70" required /></label>
+        <label class="rtps-field" for="rtpsDistrict">Jila (District)<input id="rtpsDistrict" type="text" list="biharDistricts" maxlength="70" autocomplete="address-level2" required /><datalist id="biharDistricts"><option value="Araria"><option value="Arwal"><option value="Aurangabad"><option value="Banka"><option value="Begusarai"><option value="Bhagalpur"><option value="Bhojpur"><option value="Buxar"><option value="Darbhanga"><option value="East Champaran"><option value="Gaya"><option value="Gopalganj"><option value="Jamui"><option value="Jehanabad"><option value="Kaimur"><option value="Katihar"><option value="Khagaria"><option value="Kishanganj"><option value="Lakhisarai"><option value="Madhepura"><option value="Madhubani"><option value="Munger"><option value="Muzaffarpur"><option value="Nalanda"><option value="Nawada"><option value="Patna"><option value="Purnia"><option value="Rohtas"><option value="Saharsa"><option value="Samastipur"><option value="Saran"><option value="Sheikhpura"><option value="Sheohar"><option value="Sitamarhi"><option value="Siwan"><option value="Supaul"><option value="Vaishali"><option value="West Champaran"></datalist></label>
+        <label id="rtpsIncomeField" class="rtps-field rtps-conditional hidden" for="rtpsAnnualIncome">Varshik Aay (INR)<input id="rtpsAnnualIncome" type="number" min="0" step="1" inputmode="numeric" /></label>
+        <label id="rtpsCasteField" class="rtps-field rtps-conditional hidden" for="rtpsCaste">Jati<input id="rtpsCaste" type="text" maxlength="70" /></label>
+        <p class="rtps-draft-note rtps-field-wide">Yeh ExamFormKit ka sahayak draft hai, official affidavit ya approval ki guarantee nahi. Portal ka diya hua prescribed format hi final maana jaaye.</p>
+        <button type="submit" class="rtps-primary-button rtps-field-wide"><i data-lucide="file-text" aria-hidden="true"></i> Declaration PDF Banayein</button>
+      </form>
+      <p id="rtpsDeclarationStatus" class="rtps-status" role="status" aria-live="polite"></p>
+      <div id="rtpsDeclarationResult" class="rtps-result hidden"><div><strong>Declaration PDF taiyaar</strong><p>A4 printable draft — download karke padh lein aur sign karein.</p></div><a id="rtpsDeclarationDownload" class="rtps-primary-button rtps-download-link" href="#" download="Swa-Ghoshna-Patra-Draft.pdf">Download PDF</a></div>
+    </section>
+
+    <section class="rtps-card" aria-labelledby="checklist-title">
+      <div class="rtps-section-heading">
+        <span class="rtps-step">03</span>
+        <div><h2 id="checklist-title">RTPS Bihar quick checklist</h2><p>Yeh aam taiyaari ke examples hain; exact annexures application form mein dekhein.</p></div>
+      </div>
+      <div class="rtps-checklist">
+        <details><summary>Jati Praman Patra</summary><ul><li>Photo aur ID proof; Aadhaar OTP na ho to portal ke accepted ID options mein se ek.</li><li>Address / residence details aur parivar ya caste se jude supporting records, agar form maange.</li><li>Self-declaration ya anya annexure jo current application mein listed ho.</li></ul></details>
+        <details><summary>Aay Praman Patra</summary><ul><li>Photo aur identity verification ke liye ID; address details.</li><li>Parivar ki aay ka source aur supporting proof, agar portal maange.</li><li>Self-declaration aur application ke liye bataye gaye annexures.</li></ul></details>
+        <details><summary>Niwas Praman Patra</summary><ul><li>Photo, accepted identity proof aur Bihar address / residence details.</li><li>Residence ke supporting records jo current form mein maange gaye hon.</li><li>Self-declaration ya local verification details, agar portal par dikhaye jaayen.</li></ul></details>
+        <details><summary>NCL (State ya Central)</summary><ul><li>Apply karne se pehle sahi NCL service (State / Central) select karein.</li><li>Jati, parivarik aay aur residence se judi jaankari ya existing certificates, agar form maange.</li><li>Self-declaration aur family / income supporting records ki current annexure list check karein.</li></ul></details>
+        <details><summary>EWS Praman Patra</summary><ul><li>Photo, identity proof aur residence details.</li><li>Parivarik aay aur assets/property se jude proofs, agar current form mein required hon.</li><li>EWS ke liye diya gaya current self-declaration aur service-specific annexures.</li></ul></details>
+      </div>
+      <p class="rtps-draft-note">Portal par photo upload ke liye diye gaye size, ID options aur document list service ke hisaab se badal sakte hain. Submit se pehle official form dobara check karein.</p>
+      <div class="rtps-quick-links"><a href="index.html" class="rtps-secondary-button"><i data-lucide="image" aria-hidden="true"></i> Photo Resizer kholein</a><a href="https://serviceonline.bihar.gov.in/" target="_blank" rel="noopener noreferrer" class="rtps-primary-button"><i data-lucide="external-link" aria-hidden="true"></i> RTPS Bihar Official Portal ↗</a></div>
+    </section>
+  </main>
+
+  <div id="rtpsCropModal" class="rtps-crop-modal hidden" aria-hidden="true">
+    <section class="rtps-crop-dialog" role="dialog" aria-modal="true" aria-labelledby="rtpsCropTitle" tabindex="-1">
+      <header><h2 id="rtpsCropTitle">Image crop / rotate karein</h2><button type="button" data-crop-close aria-label="Crop window band karein">Band karein</button></header>
+      <div class="rtps-crop-stage"><img id="rtpsCropImage" alt="ID side crop preview" /></div>
+      <div class="rtps-crop-actions"><button type="button" id="rtpsRotateCrop">90° ghumayein</button><button type="button" data-crop-close>Cancel</button><button type="button" id="rtpsSaveCrop" disabled>Crop save karein</button></div>
+    </section>
+  </div>
+
+  <footer class="rtps-footer"><div><a href="index.html">ExamFormKit Photo Resizer</a><a href="https://serviceonline.bihar.gov.in/" target="_blank" rel="noopener noreferrer">RTPS Bihar Official Portal</a></div><p>ExamFormKit, Bihar RTPS ki official website nahi hai. Certificate rules aur acceptance ServicePlus par verify karein.</p></footer>
+  <script src="image-utils.js"></script>
+  <script src="bihar-rtps-helper.js"></script>
+  <script>if (window.lucide) lucide.createIcons(); if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}), { once: true });</script>
+</body>
+</html>
