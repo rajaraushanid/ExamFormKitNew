@@ -67,6 +67,72 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
+html { scroll-behavior: smooth; }
+
+.first-impression {
+  width: min(calc(100% - 1rem), 56rem);
+  margin: 0.55rem auto 0;
+  padding: 0.8rem 0.7rem 0.55rem;
+  border: 1px solid #dbeafe;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, #eff6ff, #fff 72%);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+}
+.first-impression h1 {
+  margin: 0;
+  color: #0f172a;
+  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
+  font-weight: 850;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.first-impression-subtitle {
+  margin: 0.35rem 0 0;
+  color: #475569;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.first-impression-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+}
+.first-impression-action {
+  display: flex;
+  min-width: 0;
+  min-height: 2.55rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 0.65rem;
+  font-size: 0.7rem;
+  font-weight: 750;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.first-impression-action-primary { border-color: #1d4ed8; background: #2563eb; color: #fff; }
+.first-impression-action-primary:hover { border-color: #1e40af; background: #1d4ed8; }
+.first-impression-action-secondary { border-color: #bfdbfe; background: #fff; color: #1e40af; }
+.first-impression-action-secondary:hover { border-color: #93c5fd; background: #eff6ff; }
+.first-impression-trust {
+  overflow: hidden;
+  margin: 0.5rem 0 0;
+  color: #475569;
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+#photoModeSection { scroll-margin-top: 4.5rem; }
+
 .hero-panel {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(250px, 0.8fr);
@@ -181,6 +247,11 @@ summary:focus-visible {
 @media (max-width: 360px) {
   .install-app-button { width: 2rem; padding-inline: 0; }
   .install-app-button span { display: none; }
+  .privacy-strip { display: none; }
+  .first-impression { padding: 0.7rem 0.6rem 0.5rem; }
+  .first-impression-subtitle { font-size: 0.72rem; }
+  .first-impression-action { padding-inline: 0.3rem; font-size: 0.64rem; }
+  .first-impression-trust { font-size: 0.49rem; letter-spacing: -0.04em; }
 }
 
 .pdf-page-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid #dbe2ec; border-radius: 0.65rem; background: #f1f5f9; }
@@ -288,6 +359,8 @@ body.pdf-crop-open { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .first-impression-action { transition: none; }
   .hero-primary, .hero-secondary { transition: none; }
   .doc-tab-rail::before, .doc-tab-rail::after { transition: none; }
   .doc-tab-scroller { scroll-behavior: auto; }
