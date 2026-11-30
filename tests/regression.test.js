@@ -78,6 +78,50 @@ test("route presets, honest JPEG sizing, and offline caching stay aligned", () =
   assert.equal(sscPage.includes("serviceWorker.register"), false);
 });
 
+test("PWA install assets and entry pages are configured consistently", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(projectRoot, "manifest.json"), "utf8"));
+  const installScript = fs.readFileSync(path.join(projectRoot, "pwa-install.js"), "utf8");
+  const serviceWorker = fs.readFileSync(path.join(projectRoot, "sw.js"), "utf8");
+  const pwaPages = [
+    "index.html",
+    "bihar-rtps-helper.html",
+    "ssc-photo-resizer.html",
+    "bpsc-photo-resizer.html",
+    "bssc-photo-resizer.html",
+    "bihar-police-photo-resizer.html",
+    "rrb-photo-resizer.html",
+  ];
+
+  assert.equal(manifest.name, "ExamFormKit - Photo, Sign & RTPS PDF Tool");
+  assert.equal(manifest.short_name, "ExamFormKit");
+  assert.equal(manifest.start_url, "/index.html");
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.background_color, "#ffffff");
+  assert.equal(manifest.theme_color, "#2563eb");
+  assert.deepEqual(manifest.icons.map(({ src, sizes, type }) => ({ src, sizes, type })), [
+    { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+  ]);
+
+  for (const file of pwaPages) {
+    const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    assert.match(html, /href="\/manifest\.json"/, `${file} should link to the root manifest`);
+    assert.match(html, /name="theme-color" content="#2563eb"/, `${file} should use the app theme color`);
+    assert.match(html, /rel="apple-touch-icon" href="\/icon-192\.png"/, `${file} should provide an Apple touch icon`);
+    assert.match(html, /pwa-install\.js/, `${file} should load the install prompt`);
+  }
+
+  assert.match(installScript, /beforeinstallprompt/);
+  assert.match(installScript, /appinstalled/);
+  assert.match(installScript, /display-mode: standalone/);
+  assert.match(serviceWorker, /examformkit-v21/);
+  assert.match(serviceWorker, /\.\/icon-192\.png/);
+  assert.match(serviceWorker, /\.\/icon-512\.png/);
+  assert.match(serviceWorker, /\.\/pwa-install\.js/);
+  assert.ok(fs.existsSync(path.join(projectRoot, "icon-192.png")));
+  assert.ok(fs.existsSync(path.join(projectRoot, "icon-512.png")));
+});
+
 test("shared photo and PDF logic includes the requested enhancements", () => {
   const script = fs.readFileSync(path.join(projectRoot, "script.js"), "utf8");
   const styles = fs.readFileSync(path.join(projectRoot, "style.css"), "utf8");

@@ -154,6 +154,35 @@ summary:focus-visible {
 .site-header-nav a { display: inline-flex; min-height: 2.5rem; align-items: center; white-space: nowrap; }
 .nav-label-compact { display: none; }
 
+.install-app-button {
+  display: inline-flex;
+  min-height: 2rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 0.6rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.68rem;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+}
+.install-app-button[hidden] { display: none; }
+.install-app-button:hover:not(:disabled) { background: #dbeafe; }
+.install-app-button:disabled { cursor: wait; opacity: 0.7; }
+.install-app-button svg { width: 1rem; height: 1rem; flex: 0 0 auto; }
+.privacy-strip > div > span:first-child { min-width: 0; }
+.rtps-privacy-inner > span { min-width: 0; flex: 1 1 auto; }
+
+@media (max-width: 360px) {
+  .install-app-button { width: 2rem; padding-inline: 0; }
+  .install-app-button span { display: none; }
+}
+
 .pdf-page-card { position: relative; min-width: 0; overflow: hidden; border: 1px solid #dbe2ec; border-radius: 0.65rem; background: #f1f5f9; }
 .pdf-page-image-wrap { position: relative; aspect-ratio: 3 / 4; overflow: hidden; }
 .pdf-page-image { display: block; width: 100%; height: 100%; object-fit: cover; }
