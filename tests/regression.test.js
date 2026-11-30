@@ -52,6 +52,31 @@ test("every photo and PDF tool advertises HEIC and HEIF support", () => {
   }
 });
 
+test("all exam tool pages show the compact official notice link and mobile controls", () => {
+  const toolPages = htmlFiles.filter((file) => file.endsWith("-photo-resizer.html") || file === "index.html");
+  for (const file of toolPages) {
+    const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    assert.ok(html.includes('class="preset-inline-note"'), `${file} should show the compact notice`);
+    assert.ok(html.includes("Latest notice ke hisaab se zaroorat ho to 'Size badlein' use karein."), `${file} should show the latest-notice copy`);
+    assert.ok(html.includes('id="examOfficialSite"'), `${file} should link to an official source`);
+    assert.ok(html.includes('id="docTabRail"') && html.includes('id="docTabScroller"'), `${file} should provide scrollable document tabs`);
+    assert.ok(html.includes('id="mobileDownloadBar"') && html.includes('id="mobileDownloadBtn"'), `${file} should provide the mobile download action`);
+    assert.doesNotMatch(html, /preset-notice|not independently verified/i, `${file} should not show the old warning banner`);
+  }
+});
+
+test("route presets, honest JPEG sizing, and offline caching stay aligned", () => {
+  const script = fs.readFileSync(path.join(projectRoot, "script.js"), "utf8");
+  const serviceWorker = fs.readFileSync(path.join(projectRoot, "sw.js"), "utf8");
+  const sscPage = fs.readFileSync(path.join(projectRoot, "ssc-photo-resizer.html"), "utf8");
+
+  assert.ok(script.includes("requestedExamId || document.body.dataset.exam"));
+  assert.ok(script.includes('navigator.serviceWorker.register("./sw.js")'));
+  assert.doesNotMatch(script, /padJpegWithComSegment|not independently verified/i);
+  assert.ok(serviceWorker.includes("./vendor/heic2any.min.js"));
+  assert.equal(sscPage.includes("serviceWorker.register"), false);
+});
+
 test("shared photo and PDF logic includes the requested enhancements", () => {
   const script = fs.readFileSync(path.join(projectRoot, "script.js"), "utf8");
   const styles = fs.readFileSync(path.join(projectRoot, "style.css"), "utf8");

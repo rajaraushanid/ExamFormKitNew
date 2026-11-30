@@ -98,26 +98,17 @@
       </div>
     </section>
 
-    <details id="presetNotice" class="preset-notice" aria-label="Exam preset verification status">
-      <summary class="preset-notice-summary">
-        <span class="preset-notice-icon"><i data-lucide="info" aria-hidden="true"></i></span>
-        <span class="preset-notice-heading">
-          <span class="preset-notice-title">Preset sirf shuruaat ke liye — latest notice verify karein</span>
-          <span id="presetVerificationStatus" class="preset-verification-status">Last verified: independently checked nahi</span>
-        </span>
-        <span class="preset-notice-toggle">Details</span>
-      </summary>
-      <div class="preset-notice-details">
-        <p class="preset-notice-copy">Har recruitment ki requirements badal sakti hain. Preset dimensions aur file size set karta hai, lekin portal acceptance ki guarantee nahi deta. Neeche agency ka official portal diya hai; latest notification mein diye gaye exact rules khud verify karein.</p>
-        <div id="presetSourceLinks" class="preset-source-links" aria-label="Official exam authority sources"></div>
-      </div>
-    </details>
+    <p class="preset-inline-note">
+      Latest notice ke hisaab se zaroorat ho to 'Size badlein' use karein.
+      <a id="examOfficialSite" href="https://bpsc.bihar.gov.in/" target="_blank" rel="noopener noreferrer">BPSC site ↗</a>
+    </p>
 
     <!-- Active Exam Workspace -->
     <section class="tool-workspace bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 sm:p-5 space-y-3.5">
 
       <!-- Single-Row Horizontal Scrollable Doc Tabs -->
-      <div class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5">
+      <div id="docTabRail" class="doc-tab-rail" data-overflow="false" data-at-start="true" data-at-end="true">
+        <div id="docTabScroller" class="flex overflow-x-auto no-scrollbar gap-1.5 pb-0.5" role="group" aria-label="Document type">
         <button data-doc="photo" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-sm inline-flex items-center gap-1.5">
           <i data-lucide="user" class="w-3.5 h-3.5"></i> Photo
         </button>
@@ -133,6 +124,7 @@
         <button data-doc="decl" type="button" class="doc-tab min-h-[40px] shrink-0 px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 inline-flex items-center gap-1.5">
           <i data-lucide="file-signature" class="w-3.5 h-3.5"></i> Declaration
         </button>
+        </div>
       </div>
 
       <!-- UPLOAD BOX -->
@@ -308,8 +300,8 @@
     <section id="zipKitBar" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <div class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Taiyar files (<span id="zipCount">0</span>)</div>
-        <p class="text-[11px] text-indigo-800">Sirf selected KB range ke andar wali files ZIP mein aayengi. Form mein maange gaye documents add karein.</p>
-        <div id="zipItemTags" class="flex flex-wrap gap-1.5" aria-live="polite"></div>
+        <p class="text-[11px] text-indigo-800">ZIP mein sirf range-pass files aayengi. Checklist optional hai—latest notice mein maange gaye documents hi taiyar karein.</p>
+        <div id="zipItemTags" class="flex flex-wrap gap-1.5" role="list" aria-label="Document preparation checklist" aria-live="polite"></div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="clearKitBtn" type="button" class="text-xs font-semibold text-slate-600 hover:text-red-600 px-2.5 py-2">Clear</button>
@@ -321,6 +313,14 @@
     </section>
 
   </main>
+
+  <div id="mobileDownloadBar" class="mobile-download-bar hidden" role="region" aria-label="Image download">
+    <p id="mobileDownloadStatus" class="mobile-download-status" role="status" aria-live="polite"></p>
+    <button id="mobileDownloadBtn" type="button" class="mobile-download-button">
+      <i data-lucide="download" aria-hidden="true"></i>
+      <span>Download JPG</span>
+    </button>
+  </div>
 
   <!-- ==================== MODE 2: IMAGE TO PDF (100/200/300 KB) ==================== -->
   <section id="pdfModeSection" aria-label="Image to PDF tool" class="hidden max-w-4xl w-full mx-auto px-3 py-3 space-y-4 flex-1">

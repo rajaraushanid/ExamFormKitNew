@@ -118,70 +118,55 @@ const EXAMS = [
 ];
 
 const EXAM_OFFICIAL_SOURCES = {
-  bpsc: { lastVerified: null, links: [{ label: "BPSC official site", url: "https://bpsc.bihar.gov.in/" }] },
-  bssc: { lastVerified: null, links: [{ label: "BSSC official site", url: "https://bssc.bihar.gov.in/" }] },
-  csbc: { lastVerified: null, links: [{ label: "CSBC official site", url: "https://csbc.bihar.gov.in/" }] },
-  bpssc: { lastVerified: null, links: [{ label: "BPSSC official site", url: "https://bpssc.bihar.gov.in/" }] },
-  btsc: { lastVerified: null, links: [{ label: "BTSC official site", url: "https://btsc.bihar.gov.in/" }] },
-  "bihar-civil-court": { lastVerified: null, links: [{ label: "Patna High Court / Civil Court notices", url: "https://patnahighcourt.gov.in/" }] },
-  bseb: { lastVerified: null, links: [{ label: "Bihar Board official portal", url: "https://biharboardonline.bihar.gov.in/" }] },
-  beltron: { lastVerified: null, links: [{ label: "BELTRON official site", url: "https://www.bsedc.bihar.gov.in/" }] },
-  "patna-hc": { lastVerified: null, links: [{ label: "Patna High Court official site", url: "https://patnahighcourt.gov.in/" }] },
-  ssc: { lastVerified: null, links: [{ label: "SSC official site", url: "https://ssc.gov.in/" }] },
-  rrb: { lastVerified: null, links: [{ label: "RRB application portal", url: "https://www.rrbapply.gov.in/" }] },
-  upsc: { lastVerified: null, links: [{ label: "UPSC official site", url: "https://upsc.gov.in/" }] },
-  ibps: { lastVerified: null, links: [{ label: "IBPS official site", url: "https://www.ibps.in/" }] },
-  ctet: { lastVerified: null, links: [{ label: "CTET official site", url: "https://ctet.nic.in/" }] },
-  dsssb: { lastVerified: null, links: [{ label: "DSSSB official site", url: "https://dsssb.delhi.gov.in/" }] },
-  "up-police": { lastVerified: null, links: [{ label: "UP Police Recruitment Board", url: "https://uppbpb.gov.in/" }] },
-  uppsc: { lastVerified: null, links: [
+  bpsc: { links: [{ label: "BPSC official site", url: "https://bpsc.bihar.gov.in/" }] },
+  bssc: { links: [{ label: "BSSC official site", url: "https://bssc.bihar.gov.in/" }] },
+  csbc: { links: [{ label: "CSBC official site", url: "https://csbc.bihar.gov.in/" }] },
+  bpssc: { links: [{ label: "BPSSC official site", url: "https://bpssc.bihar.gov.in/" }] },
+  btsc: { links: [{ label: "BTSC official site", url: "https://btsc.bihar.gov.in/" }] },
+  "bihar-civil-court": { links: [{ label: "Patna High Court / Civil Court notices", url: "https://patnahighcourt.gov.in/" }] },
+  bseb: { links: [{ label: "Bihar Board official portal", url: "https://biharboardonline.bihar.gov.in/" }] },
+  beltron: { links: [{ label: "BELTRON official site", url: "https://www.bsedc.bihar.gov.in/" }] },
+  "patna-hc": { links: [{ label: "Patna High Court official site", url: "https://patnahighcourt.gov.in/" }] },
+  ssc: { links: [{ label: "SSC official site", url: "https://ssc.gov.in/" }] },
+  rrb: { links: [{ label: "RRB application portal", url: "https://www.rrbapply.gov.in/" }] },
+  upsc: { links: [{ label: "UPSC official site", url: "https://upsc.gov.in/" }] },
+  ibps: { links: [{ label: "IBPS official site", url: "https://www.ibps.in/" }] },
+  ctet: { links: [{ label: "CTET official site", url: "https://ctet.nic.in/" }] },
+  dsssb: { links: [{ label: "DSSSB official site", url: "https://dsssb.delhi.gov.in/" }] },
+  "up-police": { links: [{ label: "UP Police Recruitment Board", url: "https://uppbpb.gov.in/" }] },
+  uppsc: { links: [
     { label: "UPPSC official site", url: "https://uppsc.up.nic.in/" },
     { label: "UPSSSC PET official site", url: "https://upsssc.gov.in/" }
   ] },
-  jssc: { lastVerified: null, links: [
+  jssc: { links: [
     { label: "JSSC official site", url: "https://jssc.nic.in/" },
     { label: "JPSC official site", url: "https://jpsc.gov.in/" }
   ] },
-  "agniveer-army": { lastVerified: null, links: [{ label: "Indian Army recruitment portal", url: "https://joinindianarmy.nic.in/" }] },
-  "agniveer-af": { lastVerified: null, links: [{ label: "Agniveer Vayu official portal", url: "https://agnipathvayu.cdac.in/" }] },
-  neet: { lastVerified: null, links: [{ label: "NTA official site", url: "https://nta.ac.in/" }] },
-  cuet: { lastVerified: null, links: [{ label: "CUET official site", url: "https://cuet.nta.nic.in/" }] },
-  ignou: { lastVerified: null, links: [{ label: "IGNOU official site", url: "https://ignou.ac.in/" }] },
-  pan: { lastVerified: null, links: [{ label: "Income Tax Department", url: "https://www.incometax.gov.in/iec/foportal/" }] },
-  parivahan: { lastVerified: null, links: [{ label: "Parivahan official portal", url: "https://parivahan.gov.in/" }] }
+  "agniveer-army": { links: [{ label: "Indian Army recruitment portal", url: "https://joinindianarmy.nic.in/" }] },
+  "agniveer-af": { links: [{ label: "Agniveer Vayu official portal", url: "https://agnipathvayu.cdac.in/" }] },
+  neet: { links: [{ label: "NTA official site", url: "https://nta.ac.in/" }] },
+  cuet: { links: [{ label: "CUET official site", url: "https://cuet.nta.nic.in/" }] },
+  ignou: { links: [{ label: "IGNOU official site", url: "https://ignou.ac.in/" }] },
+  pan: { links: [{ label: "Income Tax Department", url: "https://www.incometax.gov.in/iec/foportal/" }] },
+  parivahan: { links: [{ label: "Parivahan official portal", url: "https://parivahan.gov.in/" }] }
 };
 
 function updatePresetSource() {
-  const linksContainer = document.getElementById("presetSourceLinks");
-  const status = document.getElementById("presetVerificationStatus");
-  if (!activeExam) return;
+  const link = document.getElementById("examOfficialSite");
+  const officialSource = activeExam && EXAM_OFFICIAL_SOURCES[activeExam.id]?.links?.[0];
+  if (!link || !officialSource) return;
 
-  const source = EXAM_OFFICIAL_SOURCES[activeExam.id];
-  if (status) {
-    status.textContent = source?.lastVerified
-      ? `Preset requirements last checked: ${source.lastVerified}`
-      : "Preset requirements: not independently verified";
-  }
-  if (!linksContainer) return;
+  const shortName = officialSource.label
+    .split("/")[0]
+    .replace(/\b(?:official|application|recruitment)\b/gi, "")
+    .replace(/\b(?:portal|site)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
-  linksContainer.replaceChildren();
-  if (!source?.links?.length) {
-    const unavailable = document.createElement("span");
-    unavailable.className = "preset-source-unavailable";
-    unavailable.textContent = "Official source link abhi mapped nahi hai.";
-    linksContainer.appendChild(unavailable);
-    return;
-  }
-
-  source.links.forEach(({ label, url }) => {
-    const link = document.createElement("a");
-    link.className = "preset-source-link";
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = `${label} ↗`;
-    linksContainer.appendChild(link);
-  });
+  link.href = officialSource.url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = `${shortName || "Official"} site ↗`;
 }
 
 function renderExamList(filter = "") {
@@ -209,7 +194,9 @@ function renderExamList(filter = "") {
 }
 
 function selectExam(id) {
-  activeExam = EXAMS.find(e => e.id === id) || EXAMS[0];
+  const nextExam = EXAMS.find(e => e.id === id) || EXAMS[0];
+  if (activeExam && activeExam.id !== nextExam.id) resetWorkspace();
+  activeExam = nextExam;
   try { window.history.replaceState({}, "", `${window.location.pathname}?exam=${activeExam.id}`); } catch (e) {}
   if (!document.body.dataset.exam) {
     document.title = `${activeExam.name} Photo & Signature Resizer - ExamFormKit`;
@@ -218,6 +205,7 @@ function selectExam(id) {
   updatePresetSource();
   loadPresetToInputs();
   renderExamList(document.getElementById("examSearch").value);
+  updateZipBar();
 }
 
 function loadPresetToInputs() {
@@ -245,6 +233,18 @@ function updateSpecDisplay() {
   document.getElementById("scanBox").classList.toggle("hidden", activeDoc === "photo");
 }
 
+function showMobileDownloadBar() {
+  const bar = document.getElementById("mobileDownloadBar");
+  if (!bar) return;
+  bar.classList.remove("hidden");
+  document.body.classList.add("has-mobile-download-bar");
+}
+
+function hideMobileDownloadBar() {
+  document.getElementById("mobileDownloadBar")?.classList.add("hidden");
+  document.body.classList.remove("has-mobile-download-bar");
+}
+
 function resetWorkspace() {
   faceDetectionRunId += 1;
   if (cropper) { cropper.destroy(); cropper = null; }
@@ -252,42 +252,52 @@ function resetWorkspace() {
   document.getElementById("uploadBox").classList.remove("hidden");
   document.getElementById("cropSection").classList.add("hidden");
   document.getElementById("resultArea").classList.add("hidden");
+  hideMobileDownloadBar();
   document.getElementById("uploadPromptText").textContent = `${DOC_LABELS[activeDoc]} Upload Karein`;
   document.getElementById("faceAutoStatus").classList.add("hidden");
   updateAutoFaceControlsVisibility();
 }
 
 function updateZipBar() {
-  const keys = Object.keys(readyKit);
+  const currentExamId = activeExam?.id;
+  const entries = Object.entries(readyKit).filter(([, item]) => item.examId === currentExamId);
   const bar = document.getElementById("zipKitBar");
   const shareButton = document.getElementById("shareZipBtn");
   if (shareButton) {
     shareButton.classList.add("hidden");
     shareButton.onclick = null;
   }
-  if (keys.length === 0) { bar.classList.add("hidden"); return; }
+  if (entries.length === 0) { bar.classList.add("hidden"); return; }
 
   bar.classList.remove("hidden");
-  document.getElementById("zipCount").textContent = keys.length;
+  document.getElementById("zipCount").textContent = entries.length;
+  const readyDocs = new Set(entries.map(([, item]) => item.docKey));
   const tagsEl = document.getElementById("zipItemTags");
-  tagsEl.innerHTML = "";
-  keys.forEach(k => {
+  tagsEl.replaceChildren();
+  Object.entries(DOC_LABELS).forEach(([docKey, label]) => {
     const span = document.createElement("span");
-    span.className = "inline-flex items-center gap-1 bg-white border border-indigo-200 text-indigo-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full";
-    span.textContent = readyKit[k].label;
+    const isReady = readyDocs.has(docKey);
+    span.className = `kit-progress-item ${isReady ? "is-ready" : "is-pending"}`;
+    span.setAttribute("role", "listitem");
+    span.textContent = `${label} · ${isReady ? "ready" : "baaki"}`;
     tagsEl.appendChild(span);
   });
 }
 
 document.getElementById("clearKitBtn").onclick = () => {
-  Object.keys(readyKit).forEach(k => delete readyKit[k]);
+  const currentExamId = activeExam?.id;
+  Object.entries(readyKit).forEach(([key, item]) => {
+    if (item.examId === currentExamId) delete readyKit[key];
+  });
   updateZipBar();
 };
 
 document.getElementById("downloadZipBtn").onclick = async () => {
   showProcessing("ZIP taiyar ho raha hai...");
   const zip = new JSZip();
-  Object.values(readyKit).forEach(item => zip.file(item.filename, item.blob));
+  Object.values(readyKit)
+    .filter(item => item.examId === activeExam?.id)
+    .forEach(item => zip.file(item.filename, item.blob));
   try {
     const content = await zip.generateAsync({ type: "blob" });
     const filename = `${(activeExam ? activeExam.id : "exam")}_Form_Kit_ExamFormKit.zip`;
@@ -639,6 +649,7 @@ document.getElementById("heroChooseExamBtn")?.addEventListener("click", () => {
 const modePhotoBtn = document.getElementById("modePhotoBtn");
 const modePdfBtn = document.getElementById("modePdfBtn");
 const photoModeSection = document.getElementById("photoModeSection");
+document.getElementById("mobileDownloadBtn").onclick = () => document.getElementById("downloadBtn").click();
 const pdfModeSection = document.getElementById("pdfModeSection");
 
 modePhotoBtn.onclick = () => {
@@ -648,6 +659,7 @@ modePhotoBtn.onclick = () => {
   modePdfBtn.setAttribute("aria-pressed", "false");
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-blue-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
+  if (!document.getElementById("resultArea").classList.contains("hidden")) showMobileDownloadBar();
 };
 modePdfBtn.onclick = () => {
   pdfModeSection.classList.remove("hidden");
@@ -656,12 +668,28 @@ modePdfBtn.onclick = () => {
   modePhotoBtn.setAttribute("aria-pressed", "false");
   modePdfBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition inline-flex items-center justify-center gap-1.5";
   modePhotoBtn.className = "min-h-[42px] py-2 px-3 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 transition inline-flex items-center justify-center gap-1.5";
+  hideMobileDownloadBar();
 };
 
 document.getElementById("heroPdfBtn")?.addEventListener("click", () => {
   modePdfBtn.click();
   pdfModeSection.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
 });
+
+const docTabRail = document.getElementById("docTabRail");
+const docTabScroller = document.getElementById("docTabScroller");
+
+function updateDocTabScrollCue() {
+  if (!docTabRail || !docTabScroller) return;
+  const maxScroll = Math.max(0, docTabScroller.scrollWidth - docTabScroller.clientWidth);
+  docTabRail.dataset.overflow = String(maxScroll > 1);
+  docTabRail.dataset.atStart = String(docTabScroller.scrollLeft <= 1);
+  docTabRail.dataset.atEnd = String(docTabScroller.scrollLeft >= maxScroll - 1);
+}
+
+docTabScroller?.addEventListener("scroll", updateDocTabScrollCue, { passive: true });
+window.addEventListener("resize", updateDocTabScrollCue);
+requestAnimationFrame(updateDocTabScrollCue);
 
 document.querySelectorAll(".doc-tab").forEach(btn => {
   btn.onclick = () => {
@@ -674,6 +702,8 @@ document.querySelectorAll(".doc-tab").forEach(btn => {
     });
     resetWorkspace();
     loadPresetToInputs();
+    btn.scrollIntoView({ behavior: scrollBehavior(), block: "nearest", inline: "nearest" });
+    requestAnimationFrame(updateDocTabScrollCue);
   };
 });
 
@@ -888,6 +918,7 @@ async function handleImageFile(file) {
     document.getElementById("uploadBox").classList.add("hidden");
     document.getElementById("cropSection").classList.remove("hidden");
     document.getElementById("resultArea").classList.add("hidden");
+    hideMobileDownloadBar();
     document.getElementById("faceAutoStatus").classList.add("hidden");
     updateAutoFaceControlsVisibility();
 
@@ -964,27 +995,6 @@ function setJpegDpi(uint8, dpi) {
   return uint8;
 }
 
-function padJpegWithComSegment(uint8, minBytes) {
-  if (uint8.length >= minBytes) return uint8;
-  let remaining = minBytes - uint8.length;
-  const chunks = [uint8.slice(0, -2)];
-  while (remaining > 0) {
-    const segTotal = Math.min(Math.max(remaining, 4), 65535);
-    const segLen = segTotal - 2;
-    const seg = new Uint8Array(segTotal);
-    seg[0] = 0xFF; seg[1] = 0xFE;
-    seg[2] = (segLen >> 8) & 0xFF; seg[3] = segLen & 0xFF;
-    seg.fill(0x20, 4);
-    chunks.push(seg);
-    remaining -= segTotal;
-  }
-  chunks.push(new Uint8Array([0xFF, 0xD9]));
-  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
-  const out = new Uint8Array(totalLen);
-  let offset = 0;
-  for (const c of chunks) { out.set(c, offset); offset += c.length; }
-  return out;
-}
 
 function formatDopDate(isoDate) {
   if (!isoDate) return "";
@@ -1089,9 +1099,6 @@ document.getElementById("applyCropBtn").onclick = async () => {
 
       let bytes = new Uint8Array(await bestBlob.arrayBuffer());
       bytes = setJpegDpi(bytes, dpi);
-      if (bytes.length / 1024 < minKb) {
-        bytes = padJpegWithComSegment(bytes, Math.round((minKb + 0.5) * 1024));
-      }
       finalBlob = new Blob([bytes], { type: "image/jpeg" });
     }
     if (finalBlobUrl) URL.revokeObjectURL(finalBlobUrl);
@@ -1100,11 +1107,13 @@ document.getElementById("applyCropBtn").onclick = async () => {
     const finalKb = finalBlob.size / 1024;
     const inRange = finalKb >= minKb && finalKb <= maxKb;
     const customName = document.getElementById("customFileName").value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
-    const kitFileName = customName ? `${customName}.${ext}` : `${(activeExam ? activeExam.id : "exam")}_${activeDoc}.${ext}`;
+    const examId = activeExam ? activeExam.id : "exam";
+    const kitKey = `${examId}:${activeDoc}`;
+    const kitFileName = customName ? `${customName}.${ext}` : `${examId}_${activeDoc}.${ext}`;
     if (inRange) {
-      readyKit[activeDoc] = { blob: finalBlob, filename: kitFileName, label: DOC_LABELS[activeDoc] };
+      readyKit[kitKey] = { blob: finalBlob, filename: kitFileName, examId, docKey: activeDoc, label: DOC_LABELS[activeDoc] };
     } else {
-      delete readyKit[activeDoc];
+      delete readyKit[kitKey];
     }
     updateZipBar();
 
@@ -1131,7 +1140,7 @@ document.getElementById("applyCropBtn").onclick = async () => {
       outSize.className = "text-red-600 font-bold";
       sizeWarningMsg.textContent = finalKb > maxKb
         ? `Note: Image ${maxKb} KB se badi hai. Format JPG rakhein ya dimensions thoda kam karein.`
-        : `Note: Image ${minKb} KB se chhoti hai.`;
+        : `Note: Image ${minKb} KB se chhoti hai. Agar notice mein minimum zaroori hai, size settings badal kar try karein.`;
       sizeWarningMsg.classList.remove("hidden");
     }
 
@@ -1143,8 +1152,11 @@ document.getElementById("applyCropBtn").onclick = async () => {
     document.getElementById("outDpi").textContent = `${dpi} DPI`;
     document.getElementById("outFmt").textContent = fmtLabel;
     document.getElementById("dlFmtLabel").textContent = fmtLabel;
+    document.getElementById("mobileDownloadStatus").textContent = `${finalKb.toFixed(1)} KB · ${inRange ? "Range pass" : "Range se bahar"}`;
+    document.querySelector("#mobileDownloadBtn span").textContent = `Download ${fmtLabel}`;
 
     resultArea.classList.remove("hidden");
+    showMobileDownloadBar();
     resultArea.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
 
     const getOutputFilename = () => {
@@ -1922,6 +1934,17 @@ function getPdfFilename(targetKb) {
   const name = pdfFileNameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "_");
   return name ? `${name}.pdf` : `Document_${targetKb}KB_ExamFormKit.pdf`;
 }
-selectExam(activeExam ? activeExam.id : EXAMS[0].id);
+const requestedExamId = new URLSearchParams(window.location.search).get("exam");
+selectExam(requestedExamId || document.body.dataset.exam || EXAMS[0].id);
 resetWorkspace();
 if (window.lucide) lucide.createIcons();
+
+if ("serviceWorker" in navigator) {
+  const registerServiceWorker = () => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
+      console.warn("Service worker registration failed:", error);
+    });
+  };
+  if (document.readyState === "complete") registerServiceWorker();
+  else window.addEventListener("load", registerServiceWorker, { once: true });
+}
