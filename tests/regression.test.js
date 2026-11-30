@@ -50,7 +50,16 @@ test("all HTML pages use the correct primary language and local styles", () => {
     const mobileLabels = [...html.matchAll(/class="nav-label-compact">([^<]+)<\/span>/g)].map(([, label]) => label);
     const hasRtpsNavigation = file === "index.html" || file.endsWith("-photo-resizer.html") || file === "bihar-rtps-helper.html";
     assert.deepEqual(mobileLabels, hasRtpsNavigation ? ["About", "Privacy", "Contact", "RTPS"] : ["About", "Privacy", "Contact"], `${file} should provide compact mobile navigation`);
-    assert.doesNotMatch(html, /consent\.js|googletagmanager\.com|Allow analytics|Cookie settings/i, `${file} should not load analytics consent UI`);
+    const head = html.match(/<head>([\s\S]*?)<\/head>/)?.[1];
+    assert.ok(head, `${file} should define a head section`);
+    assert.match(head, /<script async src="https:\/\/www\.googletagmanager\.com\/gtag\/js\?id=G-Q8ZLRFFMSR"><\/script>/, `${file} should load the configured GA4 tag in its head`);
+    assert.match(head, /window\.dataLayer = window\.dataLayer \|\| \[\];/);
+    assert.match(head, /function gtag\(\)\{dataLayer\.push\(arguments\);\}/);
+    assert.match(head, /gtag\('config', 'G-Q8ZLRFFMSR'\);/);
+    assert.doesNotMatch(html, /consent\.js|Allow analytics|Cookie settings/i, `${file} should not add an analytics consent UI`);
+    if (file === "index.html") {
+      assert.match(head, /<meta name="google-site-verification" content="jiHMhXgkHz4bTCEFaHEXHnw3itE4OOgHt7sPEc8ce_4" \/>/);
+    }
     assert.doesNotMatch(html, /cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|unpkg\.com|lucide@latest/, `${file} should use local, pinned assets`);
   }
 });
@@ -127,7 +136,7 @@ test("PWA install assets and entry pages are configured consistently", () => {
   assert.match(installScript, /beforeinstallprompt/);
   assert.match(installScript, /appinstalled/);
   assert.match(installScript, /display-mode: standalone/);
-  assert.match(serviceWorker, /examformkit-v22/);
+  assert.match(serviceWorker, /examformkit-v23/);
   assert.match(serviceWorker, /\.\/icon-192\.png/);
   assert.match(serviceWorker, /\.\/icon-512\.png/);
   assert.match(serviceWorker, /\.\/pwa-install\.js/);
@@ -174,13 +183,14 @@ test("Bihar RTPS helper is linked, offline-ready, and keeps the document workflo
   assert.match(sitemap, /https:\/\/examformkit\.vercel\.app\/bihar-rtps-helper\.html/);
 });
 
-test("analytics consent UI and tracking are removed", () => {
+test("GA4 tracking is disclosed without adding a consent UI", () => {
   const consentScript = path.join(projectRoot, "consent.js");
   const serviceWorker = fs.readFileSync(path.join(projectRoot, "sw.js"), "utf8");
   const privacyPolicy = fs.readFileSync(path.join(projectRoot, "privacy-policy.html"), "utf8");
 
   assert.equal(fs.existsSync(consentScript), false);
   assert.doesNotMatch(serviceWorker, /consent\.js|googletagmanager\.com/i);
-  assert.match(privacyPolicy, /third-party analytics tracker/);
-  assert.doesNotMatch(privacyPolicy, /GA4|Allow analytics|Cookie settings/i);
+  assert.match(privacyPolicy, /Google Analytics 4 \(GA4\)/);
+  assert.match(privacyPolicy, /Google Analytics Opt-out Browser Add-on/);
+  assert.doesNotMatch(privacyPolicy, /Allow analytics|Cookie settings/i);
 });
