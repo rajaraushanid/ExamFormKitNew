@@ -28,6 +28,19 @@ test("accepts supported image formats and rejects documents", () => {
   assert.equal(isSupportedImageFile(null), false);
 });
 
+test("homepage first-impression banner explains both document tools", () => {
+  const homepage = fs.readFileSync(path.join(projectRoot, "index.html"), "utf8");
+  const heroPosition = homepage.indexOf('class="first-impression"');
+  const toolPosition = homepage.indexOf('id="photoModeSection"');
+
+  assert.match(homepage, /Exam Form Photo, Sign &amp; RTPS PDF — 1 Minute Mein Ready Karein/);
+  assert.match(homepage, /BPSC, SSC, Railway, BSSC aur Bihar Jati-Aay-Niwas \(RTPS\) ke exact KB\/Size documents apne phone se banayein\./);
+  assert.match(homepage, /href="#photoModeSection">Exam Photo &amp; Sign Banayein/);
+  assert.match(homepage, /href="bihar-rtps-helper\.html">Bihar RTPS 1-Page PDF Kit/);
+  assert.match(homepage, /100% Free[\s\S]*No Login[\s\S]*100% Private \(Files never leave your phone\)/);
+  assert.ok(heroPosition >= 0 && heroPosition < toolPosition, "hero should appear before the photo tool");
+});
+
 test("all HTML pages use the correct primary language and local styles", () => {
   assert.ok(htmlFiles.length > 0);
   for (const file of htmlFiles) {
@@ -114,7 +127,7 @@ test("PWA install assets and entry pages are configured consistently", () => {
   assert.match(installScript, /beforeinstallprompt/);
   assert.match(installScript, /appinstalled/);
   assert.match(installScript, /display-mode: standalone/);
-  assert.match(serviceWorker, /examformkit-v21/);
+  assert.match(serviceWorker, /examformkit-v22/);
   assert.match(serviceWorker, /\.\/icon-192\.png/);
   assert.match(serviceWorker, /\.\/icon-512\.png/);
   assert.match(serviceWorker, /\.\/pwa-install\.js/);
