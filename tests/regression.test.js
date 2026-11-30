@@ -35,7 +35,8 @@ test("all HTML pages use the correct primary language and local styles", () => {
     assert.match(html, /<html lang="hi-Latn">/, `${file} should declare Hindi in Latin script`);
     assert.match(html, /href="tailwind\.generated\.css"/, `${file} should use the built stylesheet`);
     const mobileLabels = [...html.matchAll(/class="nav-label-compact">([^<]+)<\/span>/g)].map(([, label]) => label);
-    assert.deepEqual(mobileLabels, ["About", "Privacy", "Contact"], `${file} should provide compact mobile navigation`);
+    const hasRtpsNavigation = file === "index.html" || file.endsWith("-photo-resizer.html") || file === "bihar-rtps-helper.html";
+    assert.deepEqual(mobileLabels, hasRtpsNavigation ? ["About", "Privacy", "Contact", "RTPS"] : ["About", "Privacy", "Contact"], `${file} should provide compact mobile navigation`);
     assert.doesNotMatch(html, /consent\.js|googletagmanager\.com|Allow analytics|Cookie settings/i, `${file} should not load analytics consent UI`);
     assert.doesNotMatch(html, /cdn\.tailwindcss\.com|cdnjs\.cloudflare\.com|unpkg\.com|lucide@latest/, `${file} should use local, pinned assets`);
   }
@@ -88,6 +89,32 @@ test("shared photo and PDF logic includes the requested enhancements", () => {
   assert.match(script, /getCroppedCanvas/);
   assert.match(styles, /pdf-crop-modal/);
   assert.match(styles, /pdf-clean-scan-control/);
+});
+
+test("Bihar RTPS helper is linked, offline-ready, and keeps the document workflows client-side", () => {
+  const helper = fs.readFileSync(path.join(projectRoot, "bihar-rtps-helper.html"), "utf8");
+  const helperScript = fs.readFileSync(path.join(projectRoot, "bihar-rtps-helper.js"), "utf8");
+  const serviceWorker = fs.readFileSync(path.join(projectRoot, "sw.js"), "utf8");
+  const sitemap = fs.readFileSync(path.join(projectRoot, "sitemap.xml"), "utf8");
+  const toolPages = ["index.html", "ssc-photo-resizer.html", "bpsc-photo-resizer.html", "bssc-photo-resizer.html", "bihar-police-photo-resizer.html", "rrb-photo-resizer.html"];
+
+  for (const file of toolPages) {
+    const html = fs.readFileSync(path.join(projectRoot, file), "utf8");
+    assert.match(html, /href="bihar-rtps-helper\.html"[^>]*>[\s\S]*?Bihar RTPS Kit|href="bihar-rtps-helper\.html"[^>]*>[\s\S]*?RTPS/);
+    assert.match(html, /<footer[\s\S]*?href="bihar-rtps-helper\.html"[\s\S]*?Bihar RTPS Kit[\s\S]*?<\/footer>/, `${file} should link to the helper in its footer`);
+  }
+  assert.match(helper, /rel="canonical" href="https:\/\/examformkit\.vercel\.app\/bihar-rtps-helper\.html"/);
+  assert.match(helper, /id="rtpsCleanScan" type="checkbox" checked/);
+  assert.match(helper, /id="rtpsTargetKb"[^>]*value="200"/);
+  assert.match(helper, /id="rtpsAnnualIncome"/);
+  assert.match(helper, /id="rtpsCaste"/);
+  assert.match(helperScript, /createCleanScanImage/);
+  assert.match(helperScript, /buildAadhaarPdf/);
+  assert.match(helperScript, /makeDeclarationCanvas/);
+  assert.match(helperScript, /navigator\.share/);
+  assert.match(serviceWorker, /\.\/bihar-rtps-helper\.html/);
+  assert.match(serviceWorker, /\.\/bihar-rtps-helper\.js/);
+  assert.match(sitemap, /https:\/\/examformkit\.vercel\.app\/bihar-rtps-helper\.html/);
 });
 
 test("analytics consent UI and tracking are removed", () => {
